@@ -1,0 +1,376 @@
+{
+	"parent": "block/block",
+	"textures": {
+		"particle": "create:block/andesite_casing",
+		"casing": "create:block/andesite_casing",
+		"disc": "create_harmonograph:block/drawing_arm/disc",
+		"metal": "create_harmonograph:block/drawing_arm/metal",
+		"side": "create_harmonograph:block/harmonograph/side",
+		"top": "create_harmonograph:block/harmonograph/top"
+	},
+	"elements": [
+		{
+			"from": [
+				1,
+				0,
+				1
+			],
+			"to": [
+				15,
+				10,
+				15
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						1,
+						6,
+						15,
+						16
+					],
+					"texture": "#casing"
+				},
+				"east": {
+					"uv": [
+						1,
+						6,
+						15,
+						16
+					],
+					"texture": "#casing"
+				},
+				"south": {
+					"uv": [
+						1,
+						6,
+						15,
+						16
+					],
+					"texture": "#casing"
+				},
+				"west": {
+					"uv": [
+						1,
+						6,
+						15,
+						16
+					],
+					"texture": "#casing"
+				},
+				"down": {
+					"uv": [
+						1,
+						1,
+						15,
+						15
+					],
+					"texture": "#casing"
+				}
+			}
+		},
+		{
+			"from": [
+				0,
+				10,
+				0
+			],
+			"to": [
+				16,
+				13,
+				16
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						0,
+						16,
+						3
+					],
+					"texture": "#side"
+				},
+				"east": {
+					"uv": [
+						0,
+						0,
+						16,
+						3
+					],
+					"texture": "#side"
+				},
+				"south": {
+					"uv": [
+						0,
+						0,
+						16,
+						3
+					],
+					"texture": "#side"
+				},
+				"west": {
+					"uv": [
+						0,
+						0,
+						16,
+						3
+					],
+					"texture": "#side"
+				},
+				"up": {
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					],
+					"texture": "#top"
+				},
+				"down": {
+					"uv": [
+						0,
+						3,
+						16,
+						16
+					],
+					"texture": "#side"
+				}
+			}
+		},
+		{
+			"from": [
+				7.75,
+				13.1,
+				7.75
+			],
+			"to": [
+				8.25,
+				14.2,
+				8.25
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						3,
+						0,
+						3.5,
+						1
+					],
+					"texture": "#metal"
+				},
+				"east": {
+					"uv": [
+						3,
+						0,
+						3.5,
+						1
+					],
+					"texture": "#metal"
+				},
+				"south": {
+					"uv": [
+						3,
+						0,
+						3.5,
+						1
+					],
+					"texture": "#metal"
+				},
+				"west": {
+					"uv": [
+						3,
+						0,
+						3.5,
+						1
+					],
+					"texture": "#metal"
+				},
+				"down": {
+					"uv": [
+						3,
+						0,
+						3.5,
+						0.5
+					],
+					"texture": "#metal"
+				}
+			}
+		},
+		{
+			"from": [
+				7.25,
+				14.2,
+				7.25
+			],
+			"to": [
+				8.75,
+				16.4,
+				8.75
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						4,
+						4,
+						6,
+						6
+					],
+					"texture": "#disc"
+				},
+				"east": {
+					"uv": [
+						4,
+						4,
+						6,
+						6
+					],
+					"texture": "#disc"
+				},
+				"south": {
+					"uv": [
+						4,
+						4,
+						6,
+						6
+					],
+					"texture": "#disc"
+				},
+				"west": {
+					"uv": [
+						4,
+						4,
+						6,
+						6
+					],
+					"texture": "#disc"
+				},
+				"down": {
+					"uv": [
+						4,
+						4,
+						6,
+						6
+					],
+					"texture": "#disc"
+				}
+			}
+		},
+		{
+			"from": [
+				7.25,
+				18.4,
+				7.25
+			],
+			"to": [
+				8.75,
+				19,
+				8.75
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						0,
+						14,
+						2,
+						15
+					],
+					"texture": "#disc"
+				},
+				"east": {
+					"uv": [
+						0,
+						14,
+						2,
+						15
+					],
+					"texture": "#disc"
+				},
+				"south": {
+					"uv": [
+						0,
+						14,
+						2,
+						15
+					],
+					"texture": "#disc"
+				},
+				"west": {
+					"uv": [
+						0,
+						14,
+						2,
+						15
+					],
+					"texture": "#disc"
+				},
+				"up": {
+					"uv": [
+						4,
+						4,
+						6,
+						6
+					],
+					"texture": "#disc"
+				},
+				"down": {
+					"uv": [
+						4,
+						4,
+						6,
+						6
+					],
+					"texture": "#disc"
+				}
+			}
+		},
+		{
+			"from": [
+				7.55,
+				16.4,
+				7.55
+			],
+			"to": [
+				8.45,
+				18.4,
+				8.45
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						1,
+						0,
+						2,
+						2
+					],
+					"texture": "#metal"
+				},
+				"east": {
+					"uv": [
+						1,
+						0,
+						2,
+						2
+					],
+					"texture": "#metal"
+				},
+				"south": {
+					"uv": [
+						1,
+						0,
+						2,
+						2
+					],
+					"texture": "#metal"
+				},
+				"west": {
+					"uv": [
+						1,
+						0,
+						2,
+						2
+					],
+					"texture": "#metal"
+				}
+			}
+		}
+	]
+}

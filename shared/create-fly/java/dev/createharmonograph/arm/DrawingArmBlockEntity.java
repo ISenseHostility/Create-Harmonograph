@@ -1,0 +1,66 @@
+package dev.createharmonograph.arm;
+
+import java.util.List;
+
+import org.jspecify.annotations.Nullable;
+
+import com.zurrtum.create.content.kinetics.base.KineticBlockEntity;
+import com.zurrtum.create.api.behaviour.BlockEntityBehaviour;
+import com.zurrtum.create.foundation.blockEntity.behaviour.scrollValue.ServerScrollValueBehaviour;
+
+import dev.createharmonograph.ModContent;
+import dev.createharmonograph.drawing.Stroke;
+import dev.createharmonograph.harmonograph.HarmonographBlockEntity;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.Direction.Axis;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockState;
+
+/** Knows how fast its shaft turns and how far it reaches. The Harmonograph does the rest. */
+public class DrawingArmBlockEntity extends KineticBlockEntity {
+
+	/** Stress per RPM. */
+	public static final double STRESS_IMPACT = 1;
+
+	private ServerScrollValueBehaviour reach;
+
+	public DrawingArmBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
+		super(type, pos, state);
+	}
+
+	public DrawingArmBlockEntity(BlockPos pos, BlockState state) {
+		this(ModContent.DRAWING_ARM_BE.get(), pos, state);
+	}
+
+	@Override
+	public void addBehaviours(List<BlockEntityBehaviour<?>> behaviours) {
+		super.addBehaviours(behaviours);
+		reach = new ServerScrollValueBehaviour(this).between(1, Stroke.MAX_REACH);
+		reach.setValue(Stroke.MAX_REACH);
+		behaviours.add(reach);
+	}
+
+	/** Every side that isn't against the table. */
+	public static boolean hasReachPanel(BlockState state, Direction side) {
+		return side.getAxis() != Axis.Y && side != state.getValue(DrawingArmBlock.FACING);
+	}
+
+	/** How far this arm moves the pen, from 1 to {@link Stroke#MAX_REACH}. */
+	public int getReach() {
+		// Before anyone sets it, saved blocks from a schematic can say 0.
+		return Math.max(1, reach.getValue());
+	}
+
+	public void setReach(int value) {
+		reach.setValue(value);
+	}
+
+	/** The Harmonograph that uses this arm, if any. It only uses two. */
+	@Nullable
+	public HarmonographBlockEntity getHarmonograph() {
+		BlockPos pos = worldPosition.relative(getBlockState().getValue(DrawingArmBlock.FACING));
+		return level.getBlockEntity(pos) instanceof HarmonographBlockEntity harmonograph && harmonograph.getArms()
+			.contains(this) ? harmonograph : null;
+	}
+}

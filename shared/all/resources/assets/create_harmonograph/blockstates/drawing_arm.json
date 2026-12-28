@@ -1,0 +1,19 @@
+{
+	"variants": {
+		"facing=north": {
+			"model": "create_harmonograph:block/drawing_arm/block"
+		},
+		"facing=east": {
+			"model": "create_harmonograph:block/drawing_arm/block",
+			"y": 90
+		},
+		"facing=south": {
+			"model": "create_harmonograph:block/drawing_arm/block",
+			"y": 180
+		},
+		"facing=west": {
+			"model": "create_harmonograph:block/drawing_arm/block",
+			"y": 270
+		}
+	}
+}

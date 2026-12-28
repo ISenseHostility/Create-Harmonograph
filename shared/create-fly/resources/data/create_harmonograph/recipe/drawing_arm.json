@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "IIA",
+    "  C",
+    "  S"
+  ],
+  "key": {
+    "I": "create:iron_sheet",
+    "A": "create:andesite_alloy",
+    "C": "create:andesite_casing",
+    "S": "create:shaft"
+  },
+  "result": {
+    "id": "create_harmonograph:drawing_arm",
+    "count": 2
+  }
+}

@@ -1,0 +1,9 @@
+{
+	"model": {
+		"type": "minecraft:special",
+		"base": "create_harmonograph:item/drawing",
+		"model": {
+			"type": "create_harmonograph:drawing"
+		}
+	}
+}

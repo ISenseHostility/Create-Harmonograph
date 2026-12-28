@@ -1,0 +1,119 @@
+package dev.createharmonograph.client.ponder;
+
+import com.simibubi.create.foundation.ponder.CreateSceneBuilder;
+
+import dev.createharmonograph.arm.DrawingArmBlockEntity;
+import dev.createharmonograph.drawing.Drawing;
+import dev.createharmonograph.harmonograph.HarmonographBlockEntity;
+import net.createmod.catnip.math.Pointing;
+import net.createmod.ponder.api.scene.SceneBuilder;
+import net.createmod.ponder.api.scene.SceneBuildingUtil;
+import net.createmod.ponder.api.scene.Selection;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.item.DyeItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.phys.Vec3;
+
+/** Helps to write scenes with one machine in them. Where everything is comes from tools/make_ponder.py. */
+class HarmonographStage {
+
+	final CreateSceneBuilder scene;
+	final SceneBuildingUtil util;
+	final BlockPos table;
+	final BlockPos westArm;
+	final BlockPos eastArm;
+	/** The middle of the paper. */
+	final Vec3 paper;
+	/** Texts that point here leave the paper visible. */
+	final Vec3 belowPaper;
+
+	HarmonographStage(SceneBuilder builder, SceneBuildingUtil util, String id, String title) {
+		this.scene = new CreateSceneBuilder(builder);
+		this.util = util;
+		this.table = util.grid()
+			.at(2, 2, 2);
+		this.westArm = table.west();
+		this.eastArm = table.east();
+		this.paper = util.vector()
+			.of(2.5, 2.85, 2.5);
+		this.belowPaper = util.vector()
+			.blockSurface(table.below(), Direction.NORTH);
+		scene.title(id, title);
+		scene.configureBasePlate(0, 0, 5);
+		scene.scaleSceneView(1.3f);
+		scene.setSceneOffsetY(-1);
+		scene.showBasePlate();
+		scene.idle(10);
+	}
+
+	/** An arm with everything that turns it. */
+	Selection drive(BlockPos arm) {
+		return util.select()
+			.fromTo(arm.getX(), 1, 2, arm.getX(), 1, 4)
+			.add(util.select()
+				.position(arm));
+	}
+
+	void showTable() {
+		scene.world()
+			.showSection(util.select()
+				.fromTo(table.below(), table), Direction.DOWN);
+	}
+
+	void setSpeeds(float west, float east) {
+		scene.world()
+			.setKineticSpeed(drive(westArm), west);
+		scene.world()
+			.setKineticSpeed(drive(eastArm), east);
+	}
+
+	void setReach(BlockPos arm, int reach) {
+		scene.world()
+			.modifyBlockEntity(arm, DrawingArmBlockEntity.class, entity -> entity.setReach(reach));
+	}
+
+	void useNewPaper() {
+		clickPaper(new ItemStack(Items.PAPER));
+		scene.world()
+			.modifyBlockEntity(table, HarmonographBlockEntity.class, entity -> entity.setSheet(Drawing.BLANK));
+	}
+
+	void useDye(DyeColor color) {
+		clickPaper(new ItemStack(DyeItem.byColor(color)));
+		setInk(color);
+	}
+
+	void setInk(DyeColor color) {
+		scene.world()
+			.modifyBlockEntity(table, HarmonographBlockEntity.class, entity -> entity.setInk(color));
+	}
+
+	void takePaper() {
+		scene.overlay()
+			.showControls(paper, Pointing.DOWN, 30)
+			.rightClick();
+		scene.idle(7);
+		scene.world()
+			.modifyBlockEntity(table, HarmonographBlockEntity.class, HarmonographBlockEntity::takeSheet);
+	}
+
+	private void clickPaper(ItemStack item) {
+		scene.overlay()
+			.showControls(paper, Pointing.DOWN, 20)
+			.rightClick()
+			.withItem(item);
+		scene.idle(7);
+	}
+
+	void say(int ticks, String text, Vec3 about) {
+		scene.overlay()
+			.showText(ticks)
+			.attachKeyFrame()
+			.text(text)
+			.pointAt(about)
+			.placeNearTarget();
+	}
+}

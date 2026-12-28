@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    " F ",
+    "SSS",
+    "ACA"
+  ],
+  "key": {
+    "F": "minecraft:feather",
+    "S": "#minecraft:wooden_slabs",
+    "A": "create:andesite_alloy",
+    "C": "create:andesite_casing"
+  },
+  "result": {
+    "id": "create_harmonograph:harmonograph",
+    "count": 1
+  }
+}
