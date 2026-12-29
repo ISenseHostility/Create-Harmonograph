@@ -74,9 +74,9 @@ def pen_at(speeds, progress, reach=(1, 1)):
     return (a[0] * reach[0] + b[0] * reach[1]) / 2, (a[1] * reach[0] + b[1] * reach[1]) / 2
 
 
-def line(speeds, progress, reach=(1, 1)):
-    """All points of the line up to there."""
-    return [pen_at(speeds, i / 1500, reach) for i in range(int(1500 * progress) + 1)]
+def line(speeds, progress, reach=(1, 1), start=0):
+    """All points of the line up to there. start is how many points of it are left out, but it gets as many extra."""
+    return [pen_at(speeds, i % 1500 / 1500, reach) for i in range(start, start + int(1500 * progress) + 1)]
 
 
 def dots(scene, points, depth, color, inside=None, alpha=1.0):
@@ -271,8 +271,10 @@ ICON_PROGRESS = 0.79
 ICON_RODS = ((3, 9), (61, 7))
 
 
-def icon():
+def icon(frame=0, frames=60):
+    """The first frame is the still. In the others the pen goes around once, with the same length of line behind it."""
     n = 64
+    ahead = 1500 * frame // frames
     y, x = np.mgrid[0:n, 0:n]
     corner = np.maximum(np.abs(x - 31.5) - 25.5, 0) ** 2 + np.maximum(np.abs(y - 31.5) - 25.5, 0) ** 2
     card = corner < 6.2 ** 2
@@ -281,11 +283,11 @@ def icon():
     bands = [(40, 36, 74), (56, 44, 90), (82, 54, 102), (118, 66, 104), (164, 84, 96), (212, 116, 84), (240, 160, 92)]
     for i, band in enumerate(bands):
         sky[y >= i * 9 - 1 + ((x + y) % 2) * 1] = band
-    mask, r = flat_gear((n, n), 29.5, 12, 15, 0, 32, 30)
+    mask, r = flat_gear((n, n), 29.5, 12, 15 + frame * 60 / frames, 0, 32, 30)
     sky = np.where((mask & inner)[..., None], sky * 0.72 + np.array((255, 190, 120)) * 0.16, sky)
     sky = np.where((mask & (np.abs(r - 20.5) < 1.2))[..., None], sky * 0.86, sky)
-    frame = pick(y < 3, GOLD[5], pick((y > 60), GOLD[2], GOLD[3]))
-    art = np.where(inner[..., None], sky, frame)
+    rim = pick(y < 3, GOLD[5], pick((y > 60), GOLD[2], GOLD[3]))
+    art = np.where(inner[..., None], sky, rim)
 
     # A big sheet of paper with a flower on it, and the pen that is still busy with the last petal.
     size, middle = 40, (32, 33)
@@ -300,12 +302,12 @@ def icon():
     speeds, progress = (1, -4), ICON_PROGRESS
     radius = size / 2 - 2.5
     for reach, color, part in (((0.45, 0.45), 'orange', 1), ((1, 1), 'blue', progress)):
-        for ax, az in line(speeds, part, reach):
+        for ax, az in line(speeds, part, reach, ahead if color == 'blue' else 0):
             art[int(middle[1] + az * radius), int(middle[0] + ax * radius)] = INK_COLORS[color]
     out = Image.fromarray(np.dstack([art.clip(0, 255), np.where(card, 255, 0)]).astype('uint8'), 'RGBA')
 
     # The two rods and the pen, seen from the same side as the paper.
-    ax, az = pen_at(speeds, progress)
+    ax, az = pen_at(speeds, progress + frame / frames)
     pen = middle[0] + ax * radius, middle[1] + az * radius
     draw = Image.new('RGBA', (n, n), (0, 0, 0, 0))
     for start in ICON_RODS:
@@ -325,7 +327,7 @@ def icon():
     out.alpha_composite(outline(pixels[..., :3], pixels[..., 3] > 0))
     # The frame goes over everything again.
     ring = np.asarray(out).copy()
-    ring[~inner & card, :3] = frame[~inner & card]
+    ring[~inner & card, :3] = rim[~inner & card]
     border = card & ~(corner < 5.2 ** 2)
     ring[border, :3] = INK
     ring[~card] = 0
@@ -906,6 +908,8 @@ if __name__ == '__main__':
         small = icon()
         scale(small, 8).save(os.path.join(HERE, 'icon.png'), optimize=True)
         scale(small, 4).save(ICON_IN_JAR, optimize=True)
+        with Pool() as pool:
+            save_icon_gif(pool.map(_draw, [('icon', (i, 60)) for i in range(60)]), os.path.join(HERE, 'icon.gif'), 8, 80)
     if 'recipes' in what:
         scale(recipe_harmonograph(), 4).save(os.path.join(HERE, 'recipe-harmonograph.png'), optimize=True)
         scale(recipe_arm(), 4).save(os.path.join(HERE, 'recipe-drawing-arm.png'), optimize=True)
