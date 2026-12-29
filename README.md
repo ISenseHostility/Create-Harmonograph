@@ -55,7 +55,7 @@ Give it two spinning shafts, and it draws a pattern that you can hang on your wa
 
 ## How to make one
 
-<img src="branding/recipe-harmonograph.png" alt="A feather above three wooden slabs. Below them an andesite casing between two andesite alloy. This makes one harmonograph." width="384"> <img src="branding/recipe-drawing-arm.png" alt="Two iron sheets and an andesite alloy on the top row. Below the alloy an andesite casing, and below that a shaft. This makes two drawing arms." width="384">
+<img src="branding/recipe-harmonograph.gif" alt="A feather above three wooden slabs. Below them an andesite casing between two andesite alloy. This makes one harmonograph." width="384"> <img src="branding/recipe-drawing-arm.gif" alt="Two iron sheets and an andesite alloy on the top row. Below the alloy an andesite casing, and below that a shaft. This makes two drawing arms." width="384">
 
 One harmonograph needs two drawing arms, which is exactly what one recipe makes. Put them on any two sides of the table. Hold **Shift** over an item for a summary, or hold **W** to Ponder about it.
 
