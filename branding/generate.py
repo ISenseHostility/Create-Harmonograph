@@ -616,8 +616,8 @@ def card_automate(frame, frames=96):
     return card(draw, (-0.2, 1.88), size=19, tilt=36, horizon=36)
 
 
-def recipe_picture(items, result, amount, view):
-    """Nine slots, an arrow and what it makes."""
+def recipe_picture(items, result, amount, view, time=0.0):
+    """Nine slots, an arrow and what it makes. The items hop one by one, for a time that goes from 0 to 1."""
     n = 22
     w, h = 3 * n + 62, 3 * n + 12
     y, x = np.mgrid[0:h, 0:w]
@@ -626,7 +626,7 @@ def recipe_picture(items, result, amount, view):
     rgb = np.where((edge < 2)[..., None], np.array(GOLD[3]), np.where((edge == 2)[..., None], np.array(GOLD[0]), rgb))
     out = Image.fromarray(np.dstack([rgb, np.full((h, w), 255)]).astype('uint8'), 'RGBA').copy()
 
-    def slot(px, py, size, draw, tilt=30, turn=35.0, middle=(0, 0.45), zoom=15.0):
+    def slot(px, py, size, draw, tilt=30, turn=35.0, middle=(0, 0.45), zoom=15.0, up=0):
         cell = np.zeros((size, size, 3)) + np.array((84, 60, 52))
         cell[0], cell[:, 0], cell[-1], cell[:, -1] = INK, INK, WOOD[3], WOOD[3]
         out.paste(Image.fromarray(np.dstack([cell, np.full((size, size), 255)]).astype('uint8'), 'RGBA'), (px, py))
@@ -635,15 +635,17 @@ def recipe_picture(items, result, amount, view):
         scene = Scene(size, size, turn=turn, tilt=tilt, middle=middle, size=zoom)
         draw(scene)
         art, covered = scene.render(cell)
-        out.alpha_composite(outline(art, covered), (px, py))
+        out.alpha_composite(outline(art, covered), (px, py - up))
 
+    turns = [i for i, item in enumerate(items) if item]
     for i, item in enumerate(items):
-        slot(6 + i % 3 * n, 6 + i // 3 * n, n - 1, item, turn=0 if item is feather else 35.0, tilt=0.01 if item is feather else 30)
+        up = int(item is not None and 0 <= time * 16 - 1 - turns.index(i) < 1)
+        slot(6 + i % 3 * n, 6 + i // 3 * n, n - 1, item, turn=0 if item is feather else 35.0, tilt=0.01 if item is feather else 30, up=up)
     arrow = np.zeros((9, 13), bool)
     arrow[3:6, :8] = True
     for i in range(5):
         arrow[i:9 - i, 7 + i] = True
-    stamp(out, arrow, 3 * n + 9, h // 2 - 4, CREAM)
+    stamp(out, arrow, 3 * n + 9 + round(1.4 * math.sin(4 * math.pi * time)), h // 2 - 4, CREAM)
     slot(3 * n + 26, h // 2 - 15, 30, result, **view)
     if amount > 1:
         write(out, str(amount), 3 * n + 48, h // 2 + 5, CREAM, edge=INK)
@@ -684,25 +686,32 @@ def one_shaft(scene):
     shaft(scene, 0, 0, 0, 1)
 
 
-def recipe_harmonograph():
+def recipe_harmonograph(frame=0, frames=48):
+    # The pen moves over the table in a figure of eight.
+    time = frame / frames
+    pen = 0.26 * math.sin(2 * math.pi * time), 0.2 * math.sin(4 * math.pi * time)
+
     def result(scene):
         scene.box((-0.44, 0.0, -0.44), (0.88, 0.62, 0.88), cased(WOOD[3], WOOD[2], WOOD[3]))
         scene.box((-0.5, 0.6, -0.5), (1.0, 0.2, 1.0), lambda n, w, u, v: solid(GOLD[3], GOLD[4], GOLD[2])(n, w, u, v) if n != 'y' else
                   pick(np.maximum(np.abs(u - 0.5), np.abs(v - 0.5)) > 0.42, GOLD[3], pick((texel(u) // 3 + texel(v) // 3) % 2, MAT[0], TEAL[1])))
-        scene.box((-0.08, 0.8, -0.08), (0.16, 0.3, 0.16), solid(GOLD[5], GOLD[4], GOLD[2]))
+        scene.box((pen[0] - 0.08, 0.8, pen[1] - 0.08), (0.16, 0.3, 0.16), solid(GOLD[5], GOLD[4], GOLD[2]))
     return recipe_picture([None, feather, None] + [plank_slab] * 3 + [alloy, casing, alloy], result, 1,
-                          dict(tilt=30, turn=35.0, middle=(0, 0.47), zoom=17))
+                          dict(tilt=30, turn=35.0, middle=(0, 0.47), zoom=17), time)
 
 
-def recipe_arm():
+def recipe_arm(frame=0, frames=48):
+    time = frame / frames
+    swing = 40 * math.sin(2 * math.pi * time)
+
     def result(scene):
         scene.box((-0.44, 0.0, -0.44), (0.88, 0.5, 0.88), cased(WOOD[3], WOOD[2], WOOD[3]))
         scene.slab(0.5, 0.62, lambda a, b: np.maximum(np.maximum(np.abs(a), np.abs(b)), (np.abs(a) + np.abs(b)) * 0.72) < 0.4,
-                   lambda a, b: pick(_slot(a, b, 180), INK, GOLD[4]), lambda a, b: pick(a < 0, GOLD[2], GOLD[1]))
-        scene.box((-0.06, 0.6, 0.16), (0.12, 0.34, 0.12), solid(STEEL[4], STEEL[3], STEEL[2]))
-        scene.box((-0.04, 0.84, -0.6), (0.08, 0.08, 0.86), solid(STEEL[4], STEEL[3], STEEL[2]))
+                   lambda a, b: pick(_slot(a, b, 180 + swing), INK, GOLD[4]), lambda a, b: pick(a < 0, GOLD[2], GOLD[1]))
+        scene.box((-0.06, 0.6, 0.16), (0.12, 0.34, 0.12), solid(STEEL[4], STEEL[3], STEEL[2]), (0, 0), swing)
+        scene.box((-0.04, 0.84, -0.6), (0.08, 0.08, 0.86), solid(STEEL[4], STEEL[3], STEEL[2]), (0, 0), swing)
     return recipe_picture([iron_sheet, iron_sheet, alloy, None, None, casing, None, None, one_shaft], result, 2,
-                          dict(tilt=30, turn=35.0, middle=(0, 0.42), zoom=17))
+                          dict(tilt=30, turn=35.0, middle=(0, 0.42), zoom=17), time)
 
 
 # Badges
@@ -911,8 +920,11 @@ if __name__ == '__main__':
         with Pool() as pool:
             save_icon_gif(pool.map(_draw, [('icon', (i, 60)) for i in range(60)]), os.path.join(HERE, 'icon.gif'), 8, 80)
     if 'recipes' in what:
-        scale(recipe_harmonograph(), 4).save(os.path.join(HERE, 'recipe-harmonograph.png'), optimize=True)
-        scale(recipe_arm(), 4).save(os.path.join(HERE, 'recipe-drawing-arm.png'), optimize=True)
+        with Pool() as pool:
+            for file, name in ('recipe-harmonograph', 'recipe_harmonograph'), ('recipe-drawing-arm', 'recipe_arm'):
+                frames = pool.map(_draw, [(name, (i, 48)) for i in range(48)])
+                scale(frames[0], 4).save(os.path.join(HERE, file + '.png'), optimize=True)
+                save_icon_gif(frames, os.path.join(HERE, file + '.gif'), 4, 80)
     if 'badges' in what:
         os.makedirs(os.path.join(HERE, 'badges'), exist_ok=True)
         for file, content in BADGES.items():
