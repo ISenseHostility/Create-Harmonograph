@@ -15,6 +15,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.entity.HopperBlockEntity;
 
 /**
  * Plays the real game: it builds a workshop, uses it like a player would, and takes screenshots. The steps are in order, and
@@ -48,6 +49,7 @@ public final class ClientTest {
 			useTheTables();
 			lookAtTheTables();
 			finishADrawing();
+			useHoppers();
 			lookAtTheDrawings();
 			changeNumbers();
 			lookAtTheItems();
@@ -197,6 +199,25 @@ public final class ClientTest {
 		}));
 		game.screenshot("hung-by-hand");
 		game.hold("minecraft:air");
+	}
+
+	/** A hopper brings everything, and another one takes the drawing. */
+	private void useHoppers() {
+		BlockPos supply = FAST_TABLE.south();
+		BlockPos drawings = FAST_TABLE.below();
+		game.command("setblock %s minecraft:hopper".formatted(text(drawings)));
+		game.command(("setblock %s minecraft:hopper[facing=north]{Items:[{Slot:0b,id:\"minecraft:paper\",Count:1b,count:1},"
+			+ "{Slot:1b,id:\"minecraft:purple_dye\",Count:1b,count:1}]}").formatted(text(supply)));
+		game.look(FAST_TABLE.getX() + 2, FLOOR + 3.6, 2.6, FAST_TABLE.getX() + 0.5, FLOOR + 1.6, 0.5);
+		Drawing expected = Drawing.of(Stroke.complete(-2, 1, 16, 16, DyeColor.PURPLE));
+		game.check("the player sees what hoppers put on the table", () -> game.onClient(() -> clientTable(FAST_TABLE)
+			.isDrawing()));
+		game.screenshot("hoppers");
+		game.waitFor("the hopper takes the drawing", 60, () -> game.onServer(() -> expected.equals(DrawingItem
+			.getDrawing(game.serverBlockEntity(drawings, HopperBlockEntity.class)
+				.getItem(0)))));
+		game.check("the player sees that the table is empty", () -> game.onClient(() -> clientTable(FAST_TABLE)
+			.getSheet() == null));
 	}
 
 	private void lookAtTheDrawings() {

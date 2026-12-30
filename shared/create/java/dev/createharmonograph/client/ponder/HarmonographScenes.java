@@ -1,5 +1,7 @@
 package dev.createharmonograph.client.ponder;
 
+import dev.createharmonograph.drawing.Drawing;
+import dev.createharmonograph.drawing.Stroke;
 import dev.createharmonograph.picture.DrawingBlockEntity;
 import net.createmod.ponder.api.scene.SceneBuilder;
 import net.createmod.ponder.api.scene.SceneBuildingUtil;
@@ -124,6 +126,60 @@ class HarmonographScenes {
 		stage.useDye(DyeColor.ORANGE);
 		stage.say(80, "With more dye, it draws the next line on the same paper", stage.belowPaper);
 		scene.idle(95);
+		scene.markAsFinished();
+	}
+
+	static void automation(SceneBuilder builder, SceneBuildingUtil util) {
+		HarmonographStage stage =
+			new HarmonographStage(builder, util, "harmonograph_automation", "Automating the Harmonograph");
+		var scene = stage.scene;
+		BlockPos hopper = stage.table.south();
+		BlockPos funnel = stage.table.north();
+		BlockPos depot = funnel.below();
+
+		stage.showTable();
+		scene.world()
+			.showSection(stage.drive(stage.westArm), Direction.DOWN);
+		scene.world()
+			.showSection(stage.drive(stage.eastArm), Direction.DOWN);
+		scene.idle(10);
+		// 1 to -2, which draws 3 points in 70 ticks.
+		stage.setSpeeds(128, -256);
+		scene.world()
+			.showSection(util.select()
+				.fromTo(hopper.below(), hopper.above()), Direction.NORTH);
+		scene.idle(15);
+		stage.say(70, "Hoppers, funnels and belts can bring paper and dye to the table", util.vector()
+			.blockSurface(hopper.above(), Direction.WEST));
+		scene.idle(80);
+
+		stage.addPaper(Drawing.BLANK);
+		scene.idle(8);
+		stage.setInk(DyeColor.RED);
+		stage.say(70, "They only add what is missing, so one supply of both is enough", stage.paper);
+		scene.idle(85);
+
+		scene.world()
+			.showSection(util.select()
+				.fromTo(depot, funnel), Direction.SOUTH);
+		scene.idle(15);
+		// The arm at the east is the first one.
+		Drawing drawing = Drawing.of(Stroke.complete(-2, 1, 16, 16, DyeColor.RED));
+		stage.takePaperWithFunnel(funnel, drawing);
+		stage.say(70, "Machines can only take a drawing when it is finished", util.vector()
+			.blockSurface(funnel, Direction.WEST));
+		scene.idle(80);
+
+		stage.say(80, "To add a line, bring a drawing back. The table takes it as soon as there is new dye in the pen",
+			stage.paper);
+		scene.idle(20);
+		stage.setSpeeds(128, 256);
+		stage.setInk(DyeColor.BLUE);
+		scene.idle(20);
+		scene.world()
+			.removeItemsFromBelt(depot);
+		stage.addPaper(drawing);
+		scene.idle(90);
 		scene.markAsFinished();
 	}
 }

@@ -5,6 +5,7 @@ import com.zurrtum.create.client.foundation.ponder.CreateSceneBuilder;
 import dev.createharmonograph.arm.DrawingArmBlockEntity;
 import dev.createharmonograph.drawing.Drawing;
 import dev.createharmonograph.harmonograph.HarmonographBlockEntity;
+import dev.createharmonograph.picture.DrawingItem;
 import dev.createharmonograph.version.VersionDifferences;
 import com.zurrtum.create.catnip.math.Pointing;
 import com.zurrtum.create.client.ponder.api.scene.SceneBuilder;
@@ -98,6 +99,22 @@ class HarmonographStage {
 		scene.idle(7);
 		scene.world()
 			.modifyBlockEntity(table, HarmonographBlockEntity.class, HarmonographBlockEntity::takeSheet);
+	}
+
+	/** Like a machine does it. */
+	void addPaper(Drawing drawing) {
+		scene.world()
+			.modifyBlockEntity(table, HarmonographBlockEntity.class, entity -> entity.setSheet(drawing));
+	}
+
+	/** Moves the drawing to the depot below the funnel. */
+	void takePaperWithFunnel(BlockPos funnel, Drawing drawing) {
+		scene.world()
+			.modifyBlockEntity(table, HarmonographBlockEntity.class, HarmonographBlockEntity::takeSheet);
+		scene.world()
+			.flapFunnel(funnel, true);
+		scene.world()
+			.createItemOnBeltLike(funnel.below(), Direction.SOUTH, DrawingItem.withDrawing(drawing));
 	}
 
 	private void clickPaper(ItemStack item) {

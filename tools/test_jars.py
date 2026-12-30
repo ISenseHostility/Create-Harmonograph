@@ -499,6 +499,33 @@ def check_kept(server, pos, saved):
         expect(data.get(key), value, f"{key} of the block at {pos}")
 
 
+def find(data, name):
+    """Everything with this name, however deep. Newer versions save items in another way."""
+    if isinstance(data, list):
+        return [found for part in data for found in find(part, name)]
+    if isinstance(data, dict):
+        return [part for key, part in data.items() if key == name] + find(list(data.values()), name)
+    return []
+
+
+def check_hoppers(server):
+    """One hopper with everything above the table, and one for the drawings below it."""
+    x, y, z = table = build_machine(server, 120, 128, -256)
+    items = ",".join(f'{{Slot:{slot}b,id:"minecraft:{item}",Count:{count}b,count:{count}}}'
+                     for slot, (item, count) in enumerate([("paper", 2), ("red_dye", 1), ("blue_dye", 1)]))
+    set_block(server, (x, y - 1, z), "minecraft:hopper")
+    set_block(server, (x, y + 1, z), f"minecraft:hopper{{Items:[{items}]}}")
+
+    def drawings():
+        saved = server.data((x, y - 1, z), "Items")
+        return find(saved, "Drawing") + find(saved, f"{MOD}:drawing")
+
+    server.until("the hopper has two drawings", lambda: len(drawings()) == 2)
+    expect(drawings(), [[stroke(-2, 1, 16, 16, color)] for color in ("red", "blue")], "the drawings in the hopper")
+    expect(server.data((x, y + 1, z), "Items") or [], [], "what is left in the other hopper")
+    expect(server.data(table, "Sheet"), None, "the sheet on the table")
+
+
 FIRST = stroke(-2, 1, 12, 7, "red")
 SECOND = stroke(-2, 1, 12, 7, "blue")
 
@@ -517,6 +544,9 @@ def run(combination, old_jar, new_jar, report):
         for pos, saved in kept.items():
             check_kept(server, pos, saved)
         report("kept the tables, arms and drawings of the last release")
+
+        check_hoppers(server)
+        report("made drawings with only hoppers around it")
 
         table = build_machine(server, 5, 128, -256, 7, 12)
         slow = build_machine(server, 100, 16, -32, 7, 12)

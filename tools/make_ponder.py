@@ -85,3 +85,15 @@ drawing.save("drawing.nbt")
 patterns = Schematic(5, 4, 5)
 patterns.machine()
 patterns.save("patterns.nbt")
+
+automation = Schematic(5, 4, 5)
+automation.machine()
+# Behind the table: a barrel with paper and dye, and a hopper that puts them on the table.
+automation.put(2, 1, 3, "create:andesite_casing")
+automation.put(2, 2, 3, "minecraft:hopper", {"id": "minecraft:hopper"}, enabled="true", facing="north")
+automation.put(2, 3, 3, "minecraft:barrel", {"id": "minecraft:barrel"}, facing="up", open="false")
+# In front of it: a funnel that takes the drawings, and a depot where they end up.
+automation.put(2, 2, 1, "create:andesite_funnel", {"id": "create:funnel"}, facing="north", extracting="true",
+               powered="false", waterlogged="false")
+automation.put(2, 1, 1, "create:depot", {"id": "create:depot"})
+automation.save("automation.nbt")

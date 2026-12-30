@@ -69,6 +69,13 @@ public class DrawingBlockEntity extends SmartBlockEntity {
 		super.write(output, clientPacket);
 	}
 
+	/** What a schematic may copy. A Schematicannon only hangs up a drawing if it has the same one, so nobody gets it for free. */
+	@Override
+	public void writeSafe(ValueOutput output) {
+		super.writeSafe(output);
+		output.store("Drawing", Drawing.CODEC, drawing);
+	}
+
 	@Override
 	protected void read(ValueInput input, boolean clientPacket) {
 		super.read(input, clientPacket);

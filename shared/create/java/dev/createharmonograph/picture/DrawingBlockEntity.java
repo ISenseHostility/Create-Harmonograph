@@ -89,6 +89,12 @@ public class DrawingBlockEntity extends VersionedBlockEntity {
 		put(tag, "Drawing", Drawing.CODEC, drawing);
 	}
 
+	/** What a schematic may copy. A Schematicannon only hangs up a drawing if it has the same one, so nobody gets it for free. */
+	@Override
+	protected void writeSafeData(CompoundTag tag) {
+		writeData(tag);
+	}
+
 	@Override
 	protected void readData(CompoundTag tag, boolean fromServer) {
 		Drawing saved = get(tag, "Drawing", Drawing.CODEC);

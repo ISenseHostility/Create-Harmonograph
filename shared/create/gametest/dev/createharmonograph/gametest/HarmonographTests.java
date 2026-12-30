@@ -11,9 +11,16 @@ import java.util.UUID;
 
 import com.mojang.authlib.GameProfile;
 import com.simibubi.create.AllBlocks;
+import com.simibubi.create.content.contraptions.StructureTransform;
+import com.simibubi.create.content.kinetics.belt.behaviour.DirectBeltInputBehaviour;
+import com.simibubi.create.content.kinetics.belt.item.BeltConnectorItem;
 import com.simibubi.create.content.kinetics.deployer.DeployerBlock;
 import com.simibubi.create.content.kinetics.motor.CreativeMotorBlock;
 import com.simibubi.create.content.kinetics.motor.CreativeMotorBlockEntity;
+import com.simibubi.create.content.logistics.funnel.FunnelBlock;
+import com.simibubi.create.content.schematics.requirement.ItemRequirement;
+import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
+import com.simibubi.create.foundation.utility.BlockHelper;
 
 import dev.createharmonograph.CreateHarmonograph;
 import dev.createharmonograph.ModContent;
@@ -29,19 +36,28 @@ import dev.createharmonograph.picture.DrawingBlockEntity;
 import dev.createharmonograph.picture.DrawingItem;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Vec3i;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.TestFunction;
+import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.WorldlyContainer;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.item.DyeItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.Mirror;
+import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.phys.AABB;
 
 /**
@@ -419,6 +435,190 @@ public class HarmonographTests {
 			.thenSucceed();
 	}
 
+	// Machines that put things in and take them out
+
+	/** Everything comes from one hopper, and the drawings end up in the one below the table. */
+	@GameTest(timeoutTicks = 600)
+	public static void hoppersMakeDrawingsOnTheirOwn(GameTestHelper helper) {
+		HarmonographBlockEntity table = buildMachine(helper, 128, -256);
+		helper.setBlock(TABLE.above(), Blocks.HOPPER);
+		helper.setBlock(TABLE.below(), Blocks.HOPPER);
+		Container supply = blockEntity(helper, TABLE.above(), HopperBlockEntity.class);
+		Container drawings = blockEntity(helper, TABLE.below(), HopperBlockEntity.class);
+		supply.setItem(0, new ItemStack(Items.PAPER, 2));
+		supply.setItem(1, dye(DyeColor.RED, 1));
+		supply.setItem(2, dye(DyeColor.BLUE, 1));
+		helper.startSequence()
+			.thenWaitUntil(() -> assertEquals(countDrawings(drawings), 2, "drawings in the hopper"))
+			.thenExecute(() -> {
+				assertEquals(DrawingItem.getDrawing(drawings.getItem(0)),
+					Drawing.of(Stroke.complete(-2, 1, 16, 16, DyeColor.RED)), "first drawing");
+				assertEquals(DrawingItem.getDrawing(drawings.getItem(1)),
+					Drawing.of(Stroke.complete(-2, 1, 16, 16, DyeColor.BLUE)), "second drawing");
+				assertEquals(supply.isEmpty(), true, "empty supply");
+				assertEquals(table.getSheet(), null, "sheet");
+				assertEquals(table.getInk(), null, "ink");
+			})
+			.thenSucceed();
+	}
+
+	@GameTest(timeoutTicks = 600)
+	public static void beltsBringPaperAndFunnelsTakeDrawings(GameTestHelper helper) {
+		HarmonographBlockEntity table = buildMachine(helper, 128, -256);
+		BlockPos start = TABLE.north(3);
+		for (BlockPos end : List.of(start, TABLE.north()))
+			helper.setBlock(end, AllBlocks.SHAFT.getDefaultState()
+				.setValue(BlockStateProperties.AXIS, Direction.Axis.X));
+		BeltConnectorItem.createBelts(helper.getLevel(), helper.absolutePos(start), helper.absolutePos(TABLE.north()));
+		placeMotor(helper, start.west(), Direction.EAST, 64);
+		helper.setBlock(TABLE.south(), AllBlocks.ANDESITE_FUNNEL.getDefaultState()
+			.setValue(FunnelBlock.FACING, Direction.SOUTH)
+			.setValue(FunnelBlock.EXTRACTING, true));
+		helper.startSequence()
+			.thenWaitUntil(() -> putOnBelt(helper, start, new ItemStack(Items.PAPER)))
+			.thenWaitUntil(() -> assertEquals(table.getSheet(), Drawing.BLANK, "paper from the belt"))
+			.thenWaitUntil(() -> putOnBelt(helper, start, dye(DyeColor.RED, 1)))
+			.thenWaitUntil(() -> assertDropped(helper, Drawing.of(Stroke.complete(-2, 1, 16, 16, DyeColor.RED)), TABLE))
+			.thenExecute(() -> assertEquals(table.getSheet(), null, "sheet after the funnel took it"))
+			.thenSucceed();
+	}
+
+	@GameTest
+	public static void machinesOnlyDoWhatMakesSense(GameTestHelper helper) {
+		HarmonographBlockEntity table = buildMachine(helper, 0, 0);
+		WorldlyContainer inventory = table.getInventory();
+		ItemStack paper = new ItemStack(Items.PAPER);
+		ItemStack drawing = DrawingItem.example();
+		ItemStack red = dye(DyeColor.RED, 1);
+		assertEquals(accepts(inventory, new ItemStack(Items.STICK)), false, "takes a stick");
+		assertEquals(accepts(inventory, paper), true, "takes paper");
+		assertEquals(accepts(inventory, red), true, "takes dye before there is paper");
+		assertEquals(accepts(inventory, drawing), false, "takes a drawing without dye for it");
+
+		table.setSheet(Drawing.BLANK);
+		assertEquals(accepts(inventory, paper), false, "takes a second sheet");
+		assertEquals(accepts(inventory, red), true, "takes dye for blank paper");
+		assertEquals(gives(inventory), false, "gives blank paper back");
+
+		table.setSheet(DrawingItem.getDrawing(drawing));
+		assertEquals(accepts(inventory, red), false, "takes dye for a finished drawing");
+		assertEquals(gives(inventory), true, "gives a finished drawing");
+
+		table.setInk(DyeColor.RED);
+		assertEquals(gives(inventory), false, "gives a drawing that is about to get a line");
+		assertEquals(accepts(inventory, red), false, "takes a second dye");
+		table.setSheet(null);
+		assertEquals(accepts(inventory, drawing), true, "takes a drawing if there is dye for it");
+		helper.succeed();
+	}
+
+	@GameTest
+	public static void machinesLeaveAnUnfinishedLineAlone(GameTestHelper helper) {
+		HarmonographBlockEntity table = buildMachine(helper, 128, -256);
+		load(table, DyeColor.RED);
+		helper.startSequence()
+			.thenExecuteAfter(30, () -> {
+				assertEquals(table.isDrawing(), true, "drawing");
+				assertEquals(gives(table.getInventory()), false, "gives an unfinished drawing");
+				assertEquals(accepts(table.getInventory(), dye(DyeColor.BLUE, 1)), false, "takes dye while it draws");
+				assertEquals(table.getInventory()
+					.getItem(1)
+					.isEmpty(), true, "dye that is in use is gone");
+			})
+			.thenSucceed();
+	}
+
+	// Schematics and contraptions
+
+	/** What trains and other contraptions do with a block when they stop in another direction. */
+	@GameTest
+	public static void turnsWithAContraption(GameTestHelper helper) {
+		for (Rotation rotation : Rotation.values()) {
+			StructureTransform transform =
+				new StructureTransform(BlockPos.ZERO, Direction.Axis.Y, rotation, Mirror.NONE);
+			for (Direction side : Direction.Plane.HORIZONTAL) {
+				assertEquals(transform.apply(ModContent.DRAWING_ARM.get()
+					.defaultBlockState()
+					.setValue(DrawingArmBlock.FACING, side))
+					.getValue(DrawingArmBlock.FACING), rotation.rotate(side), "arm after " + rotation);
+				assertEquals(transform.apply(ModContent.DRAWING.get()
+					.defaultBlockState()
+					.setValue(DrawingBlock.FACING, side))
+					.getValue(DrawingBlock.FACING), rotation.rotate(side), "drawing after " + rotation);
+			}
+		}
+		helper.succeed();
+	}
+
+	@GameTest
+	public static void turnsWithAStructure(GameTestHelper helper) {
+		for (Direction side : List.of(Direction.WEST, Direction.NORTH))
+			placeArm(helper, TABLE.relative(side), side.getOpposite());
+		helper.setBlock(TABLE, ModContent.HARMONOGRAPH.get());
+		BlockPos wall = TABLE.above(2);
+		helper.setBlock(wall, Blocks.STONE);
+		Player player = makePlayer(helper);
+		helper.placeAt(player, hold(player, DrawingItem.example()), wall, Direction.NORTH);
+
+		Drawing drawing = DrawingItem.getDrawing(DrawingItem.example());
+		StructureTemplate structure = new StructureTemplate();
+		structure.fillFromWorld(helper.getLevel(), helper.absolutePos(TABLE.offset(-1, 0, -1)), new Vec3i(3, 3, 3), false,
+			null);
+		for (Mirror mirror : Mirror.values())
+			for (Rotation rotation : Rotation.values()) {
+				String how = " after " + mirror + " and " + rotation;
+				for (BlockPos pos : BlockPos.betweenClosed(TABLE.offset(-1, 0, -1), TABLE.offset(1, 2, 1)))
+					helper.setBlock(pos, Blocks.AIR);
+				StructurePlaceSettings settings = new StructurePlaceSettings().setMirror(mirror)
+					.setRotation(rotation);
+				// The table stays where it is, and everything else turns around it.
+				BlockPos corner = helper.absolutePos(TABLE)
+					.subtract(StructureTemplate.calculateRelativePosition(settings, new BlockPos(1, 0, 1)));
+				structure.placeInWorld(helper.getLevel(), corner, corner, settings, helper.getLevel()
+					.getRandom(), 2);
+				assertEquals(blockEntity(helper, TABLE, HarmonographBlockEntity.class).getArms()
+					.size(), 2, "arms" + how);
+				Direction front = rotation.rotate(mirror.mirror(Direction.NORTH));
+				BlockPos picture = wall.relative(front);
+				helper.assertBlockProperty(picture, DrawingBlock.FACING, front);
+				assertEquals(blockEntity(helper, picture, DrawingBlockEntity.class).getDrawing(), drawing, "drawing" + how);
+			}
+		helper.succeed();
+	}
+
+	@GameTest
+	public static void schematicsKeepWhatIsOnADrawing(GameTestHelper helper) {
+		helper.setBlock(TABLE, Blocks.STONE);
+		BlockPos original = TABLE.north();
+		Player player = makePlayer(helper);
+		helper.placeAt(player, hold(player, DrawingItem.example()), TABLE, Direction.NORTH);
+		DrawingBlockEntity picture = blockEntity(helper, original, DrawingBlockEntity.class);
+		picture.setSize(3);
+
+		// The Schematicannon has to use up the same drawing, and no other one.
+		var needed = ItemRequirement.of(picture.getBlockState(), picture)
+			.getRequiredItems();
+		assertEquals(needed.size(), 1, "kinds of items for a drawing");
+		assertEquals(needed.get(0)
+			.matches(DrawingItem.example()), true, "the same drawing is enough");
+		assertEquals(needed.get(0)
+			.matches(DrawingItem.withDrawing(Drawing.BLANK)), false, "a blank drawing is enough");
+
+		// With an item, like the Schematicannon does it, and without one, like in creative mode.
+		for (ItemStack item : new ItemStack[] { needed.get(0).stack, null }) {
+			BlockPos copy = TABLE.above(3)
+				.north();
+			helper.setBlock(copy, Blocks.AIR);
+			helper.setBlock(TABLE.above(3), Blocks.STONE);
+			BlockHelper.placeSchematicBlock(helper.getLevel(), picture.getBlockState(), helper.absolutePos(copy), item,
+				RegisteredTests.copyForSchematic(picture));
+			DrawingBlockEntity copied = blockEntity(helper, copy, DrawingBlockEntity.class);
+			assertEquals(copied.getDrawing(), picture.getDrawing(), "drawing from a schematic");
+			assertEquals(copied.getSize(), 3, "size from a schematic");
+		}
+		helper.succeed();
+	}
+
 	// Drawings on walls
 
 	@GameTest
@@ -482,6 +682,44 @@ public class HarmonographTests {
 	private static void load(HarmonographBlockEntity table, DyeColor ink) {
 		table.setSheet(Drawing.BLANK);
 		table.setInk(ink);
+	}
+
+	private static ItemStack dye(DyeColor color, int count) {
+		return new ItemStack(DyeItem.byColor(color), count);
+	}
+
+	private static int countDrawings(Container container) {
+		int count = 0;
+		for (int slot = 0; slot < container.getContainerSize(); slot++)
+			if (container.getItem(slot)
+				.is(ModContent.DRAWING_ITEM.get()))
+				count += container.getItem(slot)
+					.getCount();
+		return count;
+	}
+
+	/** Whether a machine at any side can put this in. */
+	private static boolean accepts(WorldlyContainer container, ItemStack stack) {
+		for (Direction side : Direction.values())
+			for (int slot : container.getSlotsForFace(side))
+				if (container.canPlaceItem(slot, stack) && container.canPlaceItemThroughFace(slot, stack, side))
+					return true;
+		return false;
+	}
+
+	/** Whether a machine at any side can take something. */
+	private static boolean gives(WorldlyContainer container) {
+		for (Direction side : Direction.values())
+			for (int slot : container.getSlotsForFace(side))
+				if (container.canTakeItemThroughFace(slot, container.getItem(slot), side))
+					return true;
+		return false;
+	}
+
+	private static void putOnBelt(GameTestHelper helper, BlockPos pos, ItemStack stack) {
+		ItemStack rest = BlockEntityBehaviour.get(helper.getLevel(), helper.absolutePos(pos), DirectBeltInputBehaviour.TYPE)
+			.handleInsertion(stack, Direction.SOUTH, false);
+		assertEquals(rest.isEmpty(), true, "room on the belt");
 	}
 
 	/** In survival mode, unlike the one that comes with the game. */

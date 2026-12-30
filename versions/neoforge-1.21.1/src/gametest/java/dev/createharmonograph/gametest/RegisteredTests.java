@@ -2,6 +2,8 @@ package dev.createharmonograph.gametest;
 
 import java.util.Collection;
 
+import com.simibubi.create.foundation.utility.BlockHelper;
+
 import dev.createharmonograph.CreateHarmonograph;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -9,6 +11,7 @@ import net.minecraft.core.RegistryAccess;
 import net.minecraft.gametest.framework.GameTestGenerator;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.TestFunction;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -32,6 +35,10 @@ public class RegisteredTests {
 			blockEntity.saveWithFullMetadata(registries), registries);
 		loaded.setLevel(blockEntity.getLevel());
 		return loaded;
+	}
+
+	static CompoundTag copyForSchematic(BlockEntity blockEntity) {
+		return BlockHelper.prepareBlockEntityData(blockEntity.getLevel(), blockEntity.getBlockState(), blockEntity);
 	}
 
 	static void useBlock(GameTestHelper helper, Player player, BlockPos pos, Direction side) {

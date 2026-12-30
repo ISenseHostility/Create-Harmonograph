@@ -30,7 +30,16 @@ public abstract class VersionedBlockEntity extends SmartBlockEntity {
 		readData(tag, clientPacket);
 	}
 
+	@Override
+	public void writeSafe(CompoundTag tag) {
+		super.writeSafe(tag);
+		writeSafeData(tag);
+	}
+
 	protected abstract void writeData(CompoundTag tag);
+
+	/** The part that a schematic may copy. */
+	protected void writeSafeData(CompoundTag tag) {}
 
 	/** @param fromServer whether the server sent this to a player, instead of loading it from the world */
 	protected abstract void readData(CompoundTag tag, boolean fromServer);

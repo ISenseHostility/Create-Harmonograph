@@ -8,9 +8,12 @@ import dev.createharmonograph.version.VersionedBlock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.WorldlyContainer;
+import net.minecraft.world.WorldlyContainerHolder;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -21,7 +24,8 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /** The table that holds the paper and the pen. It has no shaft of its own: the arms next to it move the pen. */
-public class HarmonographBlock extends VersionedBlock implements IBE<HarmonographBlockEntity>, IWrenchable {
+public class HarmonographBlock extends VersionedBlock implements IBE<HarmonographBlockEntity>, IWrenchable,
+	WorldlyContainerHolder {
 
 	private static final VoxelShape SHAPE =
 		Shapes.or(Block.box(1, 0, 1, 15, 10, 15), Block.box(0, 10, 0, 16, 13, 16));
@@ -47,6 +51,13 @@ public class HarmonographBlock extends VersionedBlock implements IBE<Harmonograp
 	@Override
 	public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
 		IBE.onRemove(state, level, pos, newState);
+	}
+
+	/** The game and Create ask this when a machine is next to the table. */
+	@Override
+	public WorldlyContainer getContainer(BlockState state, LevelAccessor level, BlockPos pos) {
+		return getBlockEntityOptional(level, pos).map(HarmonographBlockEntity::getInventory)
+			.orElse(null);
 	}
 
 	@Override

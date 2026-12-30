@@ -31,6 +31,8 @@
   "block.create_harmonograph.harmonograph.tooltip.behaviour3": "Takes the paper _off the table_.",
   "block.create_harmonograph.harmonograph.tooltip.condition4": "When read by a Comparator",
   "block.create_harmonograph.harmonograph.tooltip.behaviour4": "Shows how much of the line is _done_. A finished drawing gives a signal of _15_.",
+  "block.create_harmonograph.harmonograph.tooltip.condition5": "When Hoppers, Funnels or Belts are next to it",
+  "block.create_harmonograph.harmonograph.tooltip.behaviour5": "They can bring _paper_ and _dye_, and take _finished_ drawings.",
   "block.create_harmonograph.drawing_arm.tooltip.summary": "Moves the pen of a _Harmonograph_ next to it.",
   "block.create_harmonograph.drawing_arm.tooltip.condition1": "When Rotated from Below",
   "block.create_harmonograph.drawing_arm.tooltip.behaviour1": "Turns while the Harmonograph draws. Both arms _turning faster_ only means that it is _done sooner_.",
@@ -52,5 +54,10 @@
   "create_harmonograph.ponder.harmonograph_patterns.text_3": "Turning one of them around makes a very different pattern",
   "create_harmonograph.ponder.harmonograph_patterns.text_4": "Speeding up both arms doesn't change the pattern. It is just done sooner",
   "create_harmonograph.ponder.harmonograph_patterns.text_5": "The value panels on the arms change how far they move the pen",
-  "create_harmonograph.ponder.harmonograph_patterns.text_6": "With more dye, it draws the next line on the same paper"
+  "create_harmonograph.ponder.harmonograph_patterns.text_6": "With more dye, it draws the next line on the same paper",
+  "create_harmonograph.ponder.harmonograph_automation.header": "Automating the Harmonograph",
+  "create_harmonograph.ponder.harmonograph_automation.text_1": "Hoppers, funnels and belts can bring paper and dye to the table",
+  "create_harmonograph.ponder.harmonograph_automation.text_2": "They only add what is missing, so one supply of both is enough",
+  "create_harmonograph.ponder.harmonograph_automation.text_3": "Machines can only take a drawing when it is finished",
+  "create_harmonograph.ponder.harmonograph_automation.text_4": "To add a line, bring a drawing back. The table takes it as soon as there is new dye in the pen"
 }

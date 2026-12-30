@@ -4,10 +4,13 @@ import java.util.List;
 
 import org.jspecify.annotations.Nullable;
 
+import com.zurrtum.create.api.schematic.requirement.SpecialBlockItemRequirement;
 import com.zurrtum.create.content.equipment.wrench.IWrenchable;
+import com.zurrtum.create.content.schematics.requirement.ItemRequirement;
 import com.zurrtum.create.foundation.block.IBE;
 
 import dev.createharmonograph.ModContent;
+import dev.createharmonograph.drawing.Drawing;
 import dev.createharmonograph.version.VersionDifferences;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -23,7 +26,10 @@ import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.Mirror;
+import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
@@ -36,7 +42,8 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /** A drawing that hangs on a wall, or lies on a floor. */
-public class DrawingBlock extends Block implements IBE<DrawingBlockEntity>, IWrenchable {
+public class DrawingBlock extends Block implements IBE<DrawingBlockEntity>, IWrenchable,
+	SpecialBlockItemRequirement {
 
 	/** The side people look at. */
 	public static final EnumProperty<Direction> FACING = BlockStateProperties.FACING;
@@ -71,7 +78,11 @@ public class DrawingBlock extends Block implements IBE<DrawingBlockEntity>, IWre
 	}
 
 	@Override
-	public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
+	public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer,
+		@Nullable ItemStack stack) {
+		// A schematic that is placed in creative mode has no item. What it knows about the drawing is there already.
+		if (stack == null)
+			return;
 		super.setPlacedBy(level, pos, state, placer, stack);
 		withBlockEntityDo(level, pos, picture -> picture.setDrawing(DrawingItem.getDrawing(stack)));
 	}
@@ -89,6 +100,17 @@ public class DrawingBlock extends Block implements IBE<DrawingBlockEntity>, IWre
 		Direction direction, BlockPos neighborPos, BlockState neighbor, RandomSource random) {
 		return direction == state.getValue(FACING)
 			.getOpposite() && !canSurvive(state, level, pos) ? Blocks.AIR.defaultBlockState() : state;
+	}
+
+	/** Schematics and contraptions can turn. */
+	@Override
+	public BlockState rotate(BlockState state, Rotation rotation) {
+		return state.setValue(FACING, rotation.rotate(state.getValue(FACING)));
+	}
+
+	@Override
+	public BlockState mirror(BlockState state, Mirror mirror) {
+		return state.setValue(FACING, mirror.mirror(state.getValue(FACING)));
 	}
 
 	/** The item has to remember what is on the paper, which a loot table can't do in the same way in every version. */
@@ -109,6 +131,14 @@ public class DrawingBlock extends Block implements IBE<DrawingBlockEntity>, IWre
 	@Override
 	public InteractionResult onWrenched(BlockState state, UseOnContext context) {
 		return InteractionResult.PASS;
+	}
+
+	/** A Schematicannon needs this very drawing. Any other one would lose what is on it. */
+	@Override
+	public ItemRequirement getRequiredItems(BlockState state, @Nullable BlockEntity blockEntity) {
+		Drawing drawing = blockEntity instanceof DrawingBlockEntity picture ? picture.getDrawing() : Drawing.BLANK;
+		return new ItemRequirement(new ItemRequirement.StrictNbtStackRequirement(DrawingItem.withDrawing(drawing),
+			ItemRequirement.ItemUseType.CONSUME));
 	}
 
 	// Shape

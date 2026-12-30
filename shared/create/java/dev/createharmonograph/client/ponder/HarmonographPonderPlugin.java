@@ -24,7 +24,8 @@ public class HarmonographPonderPlugin implements PonderPlugin {
 	public void registerScenes(PonderSceneRegistrationHelper<ResourceLocation> helper) {
 		helper.forComponents(HARMONOGRAPH, DRAWING_ARM, DRAWING)
 			.addStoryBoard("harmonograph/drawing", HarmonographScenes::drawing, AllCreatePonderTags.KINETIC_APPLIANCES)
-			.addStoryBoard("harmonograph/patterns", HarmonographScenes::patterns);
+			.addStoryBoard("harmonograph/patterns", HarmonographScenes::patterns)
+			.addStoryBoard("harmonograph/automation", HarmonographScenes::automation);
 	}
 
 	@Override

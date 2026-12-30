@@ -2,11 +2,13 @@ package dev.createharmonograph.harmonograph;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 import org.jspecify.annotations.Nullable;
 
 import com.zurrtum.create.api.behaviour.BlockEntityBehaviour;
 import com.zurrtum.create.content.kinetics.base.KineticBlockEntity;
+import com.zurrtum.create.content.kinetics.belt.behaviour.DirectBeltInputBehaviour;
 import com.zurrtum.create.foundation.blockEntity.SmartBlockEntity;
 
 import dev.createharmonograph.ModContent;
@@ -64,6 +66,13 @@ public class HarmonographBlockEntity extends SmartBlockEntity {
 	private float progress;
 	private float previousProgress;
 
+	private final TableInventory inventory = new TableInventory(this);
+	/** What players know about. Machines change the table without telling them. */
+	@Nullable
+	private Drawing knownSheet;
+	@Nullable
+	private DyeColor knownInk;
+
 	private int ticksUntilSync = SYNC_TICKS;
 	private int comparatorOutput;
 
@@ -76,7 +85,10 @@ public class HarmonographBlockEntity extends SmartBlockEntity {
 	}
 
 	@Override
-	public void addBehaviours(List<BlockEntityBehaviour<?>> behaviours) {}
+	public void addBehaviours(List<BlockEntityBehaviour<?>> behaviours) {
+		// Lets a belt that ends at the table put things on it. It uses the inventory too.
+		behaviours.add(new DirectBeltInputBehaviour(this));
+	}
 
 	// Drawing
 
@@ -84,6 +96,8 @@ public class HarmonographBlockEntity extends SmartBlockEntity {
 	public void tick() {
 		super.tick();
 		previousProgress = progress;
+		if (isInCharge())
+			noticeMachines();
 		List<DrawingArmBlockEntity> arms = getArms();
 		if (canDraw(arms))
 			draw(arms.get(0), arms.get(1));
@@ -213,7 +227,7 @@ public class HarmonographBlockEntity extends SmartBlockEntity {
 		return line == null ? 0 : progress / line.total();
 	}
 
-	private boolean isDone() {
+	boolean isDone() {
 		return sheet != null && !sheet.isBlank() && ink == null;
 	}
 
@@ -240,7 +254,7 @@ public class HarmonographBlockEntity extends SmartBlockEntity {
 		boolean isDrawing = held.is(ModContent.DRAWING_ITEM.get());
 		if (held.is(Items.PAPER) || isDrawing)
 			return useSheet(player, held, isDrawing ? DrawingItem.getDrawing(held) : Drawing.BLANK);
-		DyeColor dye = held.get(DataComponents.DYE);
+		DyeColor dye = getColor(held);
 		if (dye != null)
 			return useDye(player, held, dye);
 		if (held.isEmpty() && hand == InteractionHand.MAIN_HAND && sheet != null) {
@@ -276,7 +290,7 @@ public class HarmonographBlockEntity extends SmartBlockEntity {
 		useUp(player, held);
 		setInk(color);
 		if (previous != null && !player.getAbilities().instabuild)
-			VersionDifferences.giveBack(player, VersionDifferences.dye(previous));
+			VersionDifferences.giveBack(player, toItem(previous));
 		return InteractionResult.SUCCESS;
 	}
 
@@ -289,6 +303,56 @@ public class HarmonographBlockEntity extends SmartBlockEntity {
 		if (!player.getAbilities().instabuild)
 			stack.shrink(1);
 	}
+
+	// What machines put in and take out
+
+	/** For hoppers, funnels and belts. */
+	public TableInventory getInventory() {
+		return inventory;
+	}
+
+	/**
+	 * Without a sound, and without telling players. Some machines only try whether something fits, and put it back right away.
+	 * {@link #noticeMachines()} does the rest, as soon as it is certain.
+	 */
+	void replaceSheet(@Nullable Drawing drawing) {
+		if (line != null)
+			ink = null;
+		sheet = drawing;
+		line = null;
+		progress = previousProgress = 0;
+	}
+
+	void replaceInk(@Nullable DyeColor color) {
+		ink = color;
+	}
+
+	private void noticeMachines() {
+		boolean newSheet = !Objects.equals(sheet, knownSheet);
+		if (newSheet)
+			playSound(SoundEvents.BOOK_PAGE_TURN, sheet == null ? 0.8f : 1);
+		boolean newInk = ink != knownInk;
+		if (newInk && ink != null)
+			playSound(SoundEvents.DYE_USE, 1);
+		if (newSheet || newInk)
+			sync();
+	}
+
+	/** The color of a dye, or null if it is something else. */
+	@Nullable
+	static DyeColor getColor(ItemStack stack) {
+		return stack.get(DataComponents.DYE);
+	}
+
+	static ItemStack toItem(DyeColor color) {
+		return VersionDifferences.dye(color);
+	}
+
+	static ItemStack toItem(Drawing drawing) {
+		return drawing.isBlank() ? new ItemStack(Items.PAPER) : DrawingItem.withDrawing(drawing);
+	}
+
+	// Changing what is on the table
 
 	public void setSheet(@Nullable Drawing drawing) {
 		sheet = drawing;
@@ -311,7 +375,7 @@ public class HarmonographBlockEntity extends SmartBlockEntity {
 		if (line != null)
 			ink = null;
 		keepUnfinishedLine();
-		ItemStack stack = sheet.isBlank() ? new ItemStack(Items.PAPER) : DrawingItem.withDrawing(sheet);
+		ItemStack stack = toItem(sheet);
 		sheet = null;
 		playSound(SoundEvents.BOOK_PAGE_TURN, 0.8f);
 		sync();
@@ -329,7 +393,7 @@ public class HarmonographBlockEntity extends SmartBlockEntity {
 		super.destroy();
 		DyeColor unused = line == null ? ink : null;
 		if (unused != null)
-			Block.popResource(level, worldPosition, VersionDifferences.dye(unused));
+			Block.popResource(level, worldPosition, toItem(unused));
 		if (sheet != null)
 			Block.popResource(level, worldPosition, takeSheet());
 	}
@@ -338,6 +402,8 @@ public class HarmonographBlockEntity extends SmartBlockEntity {
 
 	private void sync() {
 		ticksUntilSync = SYNC_TICKS;
+		knownSheet = sheet;
+		knownInk = ink;
 		setChanged();
 		sendData();
 	}
@@ -360,6 +426,8 @@ public class HarmonographBlockEntity extends SmartBlockEntity {
 			.orElse(null);
 		ink = input.read("Ink", DyeColor.CODEC)
 			.orElse(null);
+		knownSheet = sheet;
+		knownInk = ink;
 		line = input.read("Line", Stroke.CODEC)
 			.orElse(null);
 		float newProgress = input.getFloatOr("Progress", 0);
