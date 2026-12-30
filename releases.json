@@ -7,7 +7,8 @@
     "status": "publishing",
     "commit": "e80eade",
     "files": {
-      "forge-1.20.1": 10727897
+      "forge-1.20.1": 10727897,
+      "fabric-1.20.1": 10727901
     }
   }
 }
