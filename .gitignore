@@ -2,6 +2,7 @@
 build/
 run/
 run-gametest/
+run-client-test/
 .idea/
 *.iml
 .vscode/

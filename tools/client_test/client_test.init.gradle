@@ -1,0 +1,43 @@
+// Adds the helper to the game that "runClient" starts, only for run.sh. Nothing of this ends up in a jar.
+def testFolder = new File(System.getProperty('clientTest.folder'))
+def runFolder = 'run-client-test'
+def programArguments = ['--width', '1280', '--height', '720', '--username', 'Tester']
+
+allprojects { project ->
+    def addSources = { String loader ->
+        project.sourceSets.create('clientTest') {
+            java.srcDir new File(testFolder, 'shared')
+            java.srcDir new File(testFolder, loader)
+            resources.srcDir new File(testFolder, loader)
+            resources.exclude '**/*.java'
+            compileClasspath += project.sourceSets.main.output + project.sourceSets.main.compileClasspath
+            runtimeClasspath += project.sourceSets.main.output + project.sourceSets.main.runtimeClasspath
+        }
+    }
+    ['net.fabricmc.fabric-loom', 'net.fabricmc.fabric-loom-remap'].each { id ->
+        plugins.withId(id) {
+            def sources = addSources('fabric')
+            project.loom.mods.create('create_harmonograph_client_test') { sourceSet sources }
+            project.loom.runs.named('client') {
+                source sources
+                runDir runFolder
+                programArgs programArguments
+            }
+        }
+    }
+    ['net.neoforged.moddev': ['neoforge', 'neoForge'],
+     'net.neoforged.moddev.legacyforge': ['forge', 'legacyForge']].each { id, names ->
+        plugins.withId(id) {
+            def sources = addSources(names[0])
+            def extension = project.extensions.getByName(names[1])
+            extension.mods.configureEach { it.sourceSet(sources) }
+            extension.runs.configureEach {
+                if (it.name == 'client') {
+                    it.sourceSet = sources
+                    it.gameDirectory = project.file(runFolder)
+                    it.programArguments.addAll(programArguments)
+                }
+            }
+        }
+    }
+}

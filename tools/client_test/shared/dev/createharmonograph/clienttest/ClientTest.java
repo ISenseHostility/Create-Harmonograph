@@ -1,0 +1,286 @@
+package dev.createharmonograph.clienttest;
+
+import java.util.List;
+import java.util.Objects;
+
+import dev.createharmonograph.ModContent;
+import dev.createharmonograph.arm.DrawingArmBlockEntity;
+import dev.createharmonograph.drawing.Drawing;
+import dev.createharmonograph.drawing.Stroke;
+import dev.createharmonograph.harmonograph.HarmonographBlockEntity;
+import dev.createharmonograph.picture.DrawingBlockEntity;
+import dev.createharmonograph.picture.DrawingItem;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.item.ItemStack;
+
+/**
+ * Plays the real game: it builds a workshop, uses it like a player would, and takes screenshots. The steps are in order, and
+ * run next to the game on a thread of their own. {@link Game} has everything that waits for the game.
+ */
+public final class ClientTest {
+
+	/** The first block above the grass. */
+	private static final int FLOOR = -60;
+	private static final BlockPos SLOW_TABLE = new BlockPos(0, FLOOR + 1, 0);
+	private static final BlockPos CORNER_TABLE = new BlockPos(8, FLOOR + 1, 0);
+	private static final BlockPos WAITING_TABLE = new BlockPos(16, FLOOR + 1, 0);
+	private static final BlockPos FAST_TABLE = new BlockPos(24, FLOOR + 1, 0);
+
+	private final Game game = new Game();
+
+	/** Every loader calls this once, when the game starts. */
+	public static void start() {
+		Thread thread = new Thread(() -> new ClientTest().run(), "client test");
+		thread.setDaemon(true);
+		thread.start();
+	}
+
+	private void run() {
+		try {
+			game.openNewWorld();
+			game.command("time set noon");
+			game.command("gamemode creative @a");
+			game.fly();
+			buildWorkshop();
+			useTheTables();
+			lookAtTheTables();
+			finishADrawing();
+			lookAtTheDrawings();
+			changeNumbers();
+			lookAtTheItems();
+			ponder();
+		} catch (Throwable error) {
+			game.fail(error);
+		}
+		game.finish();
+	}
+
+	// The workshop
+
+	private void buildWorkshop() {
+		// Even ground, without grass that is in the way of the pictures.
+		game.command("fill -10 %d -10 45 %d 25 minecraft:smooth_stone".formatted(FLOOR - 1, FLOOR - 1));
+		machine(SLOW_TABLE, 16, -32, Direction.WEST, Direction.EAST);
+		machine(CORNER_TABLE, 16, -48, Direction.WEST, Direction.SOUTH);
+		machine(WAITING_TABLE, 16, -32, Direction.WEST, Direction.EAST);
+		machine(FAST_TABLE, 128, -256, Direction.WEST, Direction.EAST);
+
+		// A wall with every size, and a floor and a ceiling with a few.
+		game.command("fill -6 %d 20 42 %d 20 minecraft:stripped_spruce_wood".formatted(FLOOR, FLOOR + 9));
+		int x = 41;
+		for (int size = 8; size >= 1; size--) {
+			// On this wall, larger drawings reach to the west.
+			int before = (size - 1) / 2;
+			drawing(new BlockPos(x - before, FLOOR + 1 + before, 19), Direction.NORTH, size);
+			x -= size + 1;
+		}
+		game.command("fill -9 %d 8 -5 %d 12 minecraft:stripped_spruce_wood".formatted(FLOOR + 5, FLOOR + 5));
+		drawing(new BlockPos(-7, FLOOR + 4, 10), Direction.DOWN, 3);
+		drawing(new BlockPos(-7, FLOOR, 10), Direction.UP, 3);
+		game.waitFor("the drawings are there", 60, () -> game.onClient(() -> picture(8) != null && picture(8).getSize() == 8
+			&& picture(1) != null));
+	}
+
+	/** The arms go at two sides of the table, and get a motor each. */
+	private void machine(BlockPos table, int rpmA, int rpmB, Direction sideA, Direction sideB) {
+		game.command("setblock %s create_harmonograph:harmonograph".formatted(text(table)));
+		arm(table, sideA, rpmA);
+		arm(table, sideB, rpmB);
+	}
+
+	private void arm(BlockPos table, Direction side, int rpm) {
+		BlockPos arm = table.relative(side);
+		game.command("setblock %s create:creative_motor[facing=up]{ScrollValue:%d}".formatted(text(arm.below()), rpm));
+		game.command("setblock %s create_harmonograph:drawing_arm[facing=%s]".formatted(text(arm), side.getOpposite()
+			.getName()));
+	}
+
+	private void drawing(BlockPos pos, Direction facing, int size) {
+		game.command(("setblock %s create_harmonograph:drawing[facing=%s]{ScrollValue:%d,Drawing:["
+			+ "{turns_a:%d,turns_b:%d,reach_a:16,reach_b:16,color:\"%s\",steps:%d},"
+			+ "{turns_a:1,turns_b:-3,reach_a:6,reach_b:9,color:\"%s\",steps:192}]}").formatted(text(pos), facing.getName(),
+				size, size, -size - 1, DyeColor.byId(size + 6)
+					.getName(),
+				64 * (size + 1), DyeColor.byId(size)
+					.getName()));
+	}
+
+	private static String text(BlockPos pos) {
+		return pos.getX() + " " + pos.getY() + " " + pos.getZ();
+	}
+
+	/** The drawing of this size on the wall, on the player's side. */
+	private DrawingBlockEntity picture(int size) {
+		int x = 41;
+		for (int larger = 8; larger > size; larger--)
+			x -= larger + 1;
+		int before = (size - 1) / 2;
+		return game.clientBlockEntity(new BlockPos(x - before, FLOOR + 1 + before, 19), DrawingBlockEntity.class);
+	}
+
+	// Tables
+
+	private void useTheTables() {
+		for (BlockPos table : List.of(SLOW_TABLE, CORNER_TABLE, WAITING_TABLE)) {
+			game.look(table.getX() + 0.5, FLOOR + 3, -2, table.getX() + 0.5, FLOOR + 1.8, 0.5);
+			game.hold("minecraft:paper");
+			game.use(table, Direction.UP);
+		}
+		game.check("paper goes on the table", () -> game.onServer(() -> Drawing.BLANK.equals(serverTable(WAITING_TABLE)
+			.getSheet())));
+		game.look(CORNER_TABLE.getX() + 0.5, FLOOR + 3, -2, CORNER_TABLE.getX() + 0.5, FLOOR + 1.8, 0.5);
+		game.hold("minecraft:blue_dye");
+		game.use(CORNER_TABLE, Direction.UP);
+		game.look(0.5, FLOOR + 3, -2, 0.5, FLOOR + 1.8, 0.5);
+		game.hold("minecraft:red_dye");
+		game.use(SLOW_TABLE, Direction.UP);
+		game.check("dye makes it draw", () -> game.onServer(() -> serverTable(SLOW_TABLE).isDrawing()));
+		game.hold("minecraft:air");
+	}
+
+	private void lookAtTheTables() {
+		game.waitFor("the pen is on its way", 60, () -> game.onServer(() -> serverTable(SLOW_TABLE).getProgress() > 0.2f));
+		game.look(0.5, FLOOR + 4.5, 0.2, 0.5, FLOOR + 1.8, 0.5);
+		game.screenshot("table-above");
+		float onServer = game.onServer(() -> serverTable(SLOW_TABLE).getProgress());
+		float onClient = game.onClient(() -> clientTable(SLOW_TABLE).getProgress());
+		game.check("the player sees the pen where it is", () -> Math.abs(onServer - onClient) < 0.2f);
+		game.look(1.8, FLOOR + 2.9, -2, 0.5, FLOOR + 1.6, 0.5);
+		game.screenshot("table-side");
+		game.look(CORNER_TABLE.getX() + 0.5, FLOOR + 4.5, 0.2, CORNER_TABLE.getX() + 0.5, FLOOR + 1.8, 0.5);
+		game.screenshot("corner-above");
+		game.look(CORNER_TABLE.getX() + 2, FLOOR + 3.4, -1.6, CORNER_TABLE.getX() + 0.5, FLOOR + 1.6, 0.5);
+		game.screenshot("corner-side");
+		game.look(WAITING_TABLE.getX() + 1.8, FLOOR + 3.4, -2, WAITING_TABLE.getX() + 0.5, FLOOR + 1.6, 0.5);
+		game.screenshot("waiting");
+		game.check("a table without dye waits", () -> game.onServer(() -> !serverTable(WAITING_TABLE).isDrawing()));
+
+		game.command("item replace entity @a armor.head with create:goggles");
+		game.look(WAITING_TABLE.getX() + 0.5, FLOOR + 3, -1.5, WAITING_TABLE.getX() + 0.5, FLOOR + 1.75, 0.5);
+		game.screenshot("goggles-waiting");
+		game.look(0.5, FLOOR + 3, -1.5, 0.5, FLOOR + 1.75, 0.5);
+		game.screenshot("goggles-drawing");
+		game.command("item replace entity @a armor.head with minecraft:air");
+	}
+
+	/** From blank paper to a drawing on a wall, all by hand. */
+	private void finishADrawing() {
+		game.look(FAST_TABLE.getX() + 0.5, FLOOR + 3, -2, FAST_TABLE.getX() + 0.5, FLOOR + 1.8, 0.5);
+		game.hold("minecraft:paper");
+		game.use(FAST_TABLE, Direction.UP);
+		game.hold("minecraft:green_dye");
+		game.use(FAST_TABLE, Direction.UP);
+		game.waitFor("the drawing is done", 60, () -> game.onServer(() -> serverTable(FAST_TABLE).getComparatorOutput() == 15));
+		// The arm at the east is the first one.
+		Drawing expected = Drawing.of(Stroke.complete(-2, 1, 16, 16, DyeColor.GREEN));
+		game.check("it draws the right line", () -> game.onServer(() -> expected.equals(serverTable(FAST_TABLE).getSheet())));
+		game.check("the player sees the same line", () -> game.onClient(() -> expected.equals(clientTable(FAST_TABLE)
+			.getSheet())));
+		game.screenshot("finished");
+
+		game.hold("minecraft:air");
+		game.use(FAST_TABLE, Direction.UP);
+		game.check("an empty hand takes the drawing", () -> game.onServer(() -> expected.equals(DrawingItem.getDrawing(game
+			.serverPlayer()
+			.getMainHandItem()))));
+		game.screenshot("in-hand");
+
+		BlockPos wall = new BlockPos(-4, FLOOR + 1, 20);
+		game.look(-3.5, FLOOR + 2, 17, -3.5, FLOOR + 1.5, 20);
+		game.use(wall, Direction.NORTH);
+		game.check("it hangs on a wall", () -> game.onClient(() -> {
+			DrawingBlockEntity picture = game.clientBlockEntity(wall.north(), DrawingBlockEntity.class);
+			return picture != null && expected.equals(picture.getDrawing());
+		}));
+		game.screenshot("hung-by-hand");
+		game.hold("minecraft:air");
+	}
+
+	private void lookAtTheDrawings() {
+		game.look(20.5, FLOOR + 5, 1.5, 20.5, FLOOR + 4.5, 20);
+		game.screenshot("wall");
+		game.look(37.5, FLOOR + 4.5, 13, 37.5, FLOOR + 4.5, 20);
+		game.screenshot("wall-large");
+		game.look(6, FLOOR + 2.5, 14, 6, FLOOR + 2.5, 20);
+		game.screenshot("wall-small");
+		game.look(-4, FLOOR + 2.2, 7, -6.5, FLOOR + 0.5, 10.5);
+		game.screenshot("floor");
+		game.look(-4, FLOOR + 1.6, 7, -6.5, FLOOR + 4.8, 10.5);
+		game.screenshot("ceiling");
+	}
+
+	// Value panels
+
+	private void changeNumbers() {
+		BlockPos arm = FAST_TABLE.west();
+		game.look(arm.getX() - 1.5, FLOOR + 1.9, 0.5, arm.getX() + 0.06, FLOOR + 1.5, 0.5);
+		game.screenshot("reach-panel");
+		int reach = game.onServer(() -> game.serverBlockEntity(arm, DrawingArmBlockEntity.class)
+			.getReach());
+		game.useValuePanel("reach-values", -120);
+		game.check("the value panel changes the reach", () -> game.onServer(() -> game
+			.serverBlockEntity(arm, DrawingArmBlockEntity.class)
+			.getReach() != reach));
+
+		BlockPos picture = new BlockPos(-4, FLOOR + 1, 19);
+		game.hold("create:wrench");
+		game.look(-3.5, FLOOR + 1.9, 17.6, -3.5, FLOOR + 1.5, 19.95);
+		game.screenshot("size-panel");
+		game.useValuePanel("size-values", 60);
+		game.check("the value panel changes the size", () -> game.onServer(() -> game
+			.serverBlockEntity(picture, DrawingBlockEntity.class)
+			.getSize() > 1));
+		game.screenshot("size-after");
+		game.hold("minecraft:air");
+	}
+
+	// Items
+
+	private void lookAtTheItems() {
+		game.command("gamemode survival @a");
+		game.onServer(() -> {
+			var inventory = game.serverPlayer()
+				.getInventory();
+			inventory.setItem(1, new ItemStack(ModContent.HARMONOGRAPH_ITEM.get()));
+			inventory.setItem(2, new ItemStack(ModContent.DRAWING_ARM_ITEM.get(), 2));
+			inventory.setItem(3, DrawingItem.example());
+			return null;
+		});
+		game.waitFor("the items arrive", 30, () -> game.onClient(() -> !game.player()
+			.getInventory()
+			.getItem(3)
+			.isEmpty()));
+		game.onClient(() -> {
+			game.setScreen(new InventoryScreen(game.player()));
+			return null;
+		});
+		for (int i = 1; i <= 3; i++) {
+			// 36 is the first slot of the hotbar.
+			game.hoverSlot(36 + i);
+			game.screenshot("inventory-" + i);
+			game.key("keydown", "Shift_L");
+			game.screenshot("tooltip-" + i);
+			game.key("keyup", "Shift_L");
+		}
+		game.onClient(() -> {
+			game.setScreen(null);
+			return null;
+		});
+		game.command("gamemode creative @a");
+	}
+
+	private void ponder() {
+		game.ponder(new ItemStack(ModContent.HARMONOGRAPH_ITEM.get()));
+	}
+
+	private HarmonographBlockEntity serverTable(BlockPos pos) {
+		return Objects.requireNonNull(game.serverBlockEntity(pos, HarmonographBlockEntity.class));
+	}
+
+	private HarmonographBlockEntity clientTable(BlockPos pos) {
+		return Objects.requireNonNull(game.clientBlockEntity(pos, HarmonographBlockEntity.class));
+	}
+}
