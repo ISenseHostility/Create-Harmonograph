@@ -6,6 +6,8 @@
   "1.1.0": {
     "status": "publishing",
     "commit": "e80eade",
-    "files": {}
+    "files": {
+      "forge-1.20.1": 10727897
+    }
   }
 }
