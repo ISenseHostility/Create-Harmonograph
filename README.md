@@ -44,7 +44,7 @@ Give it two spinning shafts, and it draws a pattern that you can hang on your wa
     <td width="50%" valign="top">
       <img src="branding/automate.gif" alt="A deployer puts new paper on the table as soon as a lamp lights up" width="100%">
       <h3>Automate it</h3>
-      A comparator shows how far the pen is, and gives a full signal of 15 when the drawing is done. Deployers can add ink, and swap a finished drawing for new paper.
+      A comparator shows how far the pen is, and gives a full signal of 15 when the drawing is done. Hoppers, funnels and belts bring paper and dye, and take the drawing when it is finished. Deployers can add ink too, and swap a finished drawing for new paper.
     </td>
   </tr>
 </table>
@@ -89,6 +89,8 @@ You need Java 25 to run Gradle, and Java 17 and 21 for the older versions of Min
 | `./gradlew build` | Makes all six jars, in `versions/<version>/build/libs` |
 | `./gradlew :neoforge-1.21.1:runClient` | Starts the game with Create and this mod |
 | `./gradlew :neoforge-1.21.1:runGameTests` | Runs the in-game tests and stops |
+| `python3 tools/test_jars.py --accept-eula` | Tests the finished jars on real servers. It accepts the [Minecraft EULA](https://aka.ms/MinecraftEULA) for you |
+| `tools/client_test/run.sh neoforge-1.21.1` | Plays the real game without a screen, and takes screenshots |
 
 Replace `neoforge-1.21.1` with the name of any other folder in `versions`.
 
@@ -102,7 +104,8 @@ Replace `neoforge-1.21.1` with the name of any other folder in `versions`.
 | `shared/minecraft-1.20.1` | What 1.20.1 has in another place or format, such as the recipes |
 | `shared/gametest-resources` | The empty room that the in-game tests of 1.20.1 and 1.21.1 use |
 | `versions` | One small project for every version, with its settings and what only that mod loader needs |
-| `tools` | The scripts that make the models, textures and Ponder scenes |
+| `tools` | The scripts that make the models, textures and Ponder scenes, and the tests with real servers and the real game |
+| `releases.json` | Which files of every version are on CurseForge |
 | `branding` | The pictures on this page, `generate.py` that draws them, and the text for CurseForge |
 
 ### Publishing
