@@ -1,1 +1,11 @@
-{"1.0.0": {"status": "published", "commit": "24d4ef4"}}
+{
+  "1.0.0": {
+    "status": "published",
+    "commit": "24d4ef4"
+  },
+  "1.1.0": {
+    "status": "publishing",
+    "commit": "e80eade",
+    "files": {}
+  }
+}
