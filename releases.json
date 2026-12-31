@@ -18,6 +18,8 @@
   "1.2.0": {
     "status": "publishing",
     "commit": "09c1177",
-    "files": {}
+    "files": {
+      "forge-1.20.1": 10758148
+    }
   }
 }
