@@ -2,6 +2,13 @@
 
 Each version has a heading with its number. The text below it also ends up on CurseForge when you publish.
 
+## 1.2.0
+
+- Update the server and the players together: this version adds things that both of them need to know about.
+- Display Links can now read a Harmonograph. They show the progress of the drawing, as a percentage or as a progress bar, the ratio between the speeds of the arms, or the name of the pattern.
+- Use a glow ink sac on a drawing that hangs somewhere to make it glow in the dark, like the text on a sign. A normal ink sac undoes that. The glow is gone when you take the drawing down.
+- A Schematicannon asks for a glow ink sac for every drawing that glows.
+
 ## 1.1.0
 
 - Hoppers, funnels, belts and other machines that move items can now run the Harmonograph. They bring paper and dye, and take the drawing when it is finished.

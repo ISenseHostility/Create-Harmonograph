@@ -39,12 +39,12 @@ Give it two spinning shafts, and it draws a pattern that you can hang on your wa
     <td width="50%" valign="top">
       <img src="branding/hang.gif" alt="A drawing on a brick wall that gets larger, while two people look at it" width="100%">
       <h3>Hang it</h3>
-      Use a drawing on a wall, floor or ceiling to hang it there. A wrench makes it larger, up to 8x8 blocks. The lines stay thin and sharp, because the game remembers the settings of a drawing instead of a picture.
+      Use a drawing on a wall, floor or ceiling to hang it there. A wrench makes it larger, up to 8x8 blocks. The lines stay thin and sharp, because the game remembers the settings of a drawing instead of a picture. With a glow ink sac, it glows in the dark.
     </td>
     <td width="50%" valign="top">
       <img src="branding/automate.gif" alt="A deployer puts new paper on the table as soon as a lamp lights up" width="100%">
       <h3>Automate it</h3>
-      A comparator shows how far the pen is, and gives a full signal of 15 when the drawing is done. Hoppers, funnels and belts bring paper and dye, and take the drawing when it is finished. Deployers can add ink too, and swap a finished drawing for new paper.
+      A comparator shows how far the pen is, and gives a full signal of 15 when the drawing is done. Hoppers, funnels and belts bring paper and dye, and take the drawing when it is finished. Deployers can add ink too, and swap a finished drawing for new paper. A Display Link on the table shows the progress, the speed ratio or the pattern.
     </td>
   </tr>
 </table>
