@@ -1,6 +1,8 @@
 package dev.createharmonograph.client;
 
 import com.zurrtum.create.api.behaviour.BlockEntityBehaviour;
+import com.zurrtum.create.client.AllDisplaySourceRenders;
+import com.zurrtum.create.client.content.redstone.displayLink.source.SingleLineDisplaySourceRender;
 import com.zurrtum.create.client.foundation.blockEntity.behaviour.audio.KineticAudioBehaviour;
 import com.zurrtum.create.client.foundation.blockEntity.behaviour.tooltip.KineticTooltipBehaviour;
 
@@ -28,6 +30,10 @@ public class CreateHarmonographClient implements ClientModInitializer {
 		// The places where you can change a number.
 		BlockEntityBehaviour.addClient(ModContent.DRAWING_ARM_BE.get(), ValuePanels::reach);
 		BlockEntityBehaviour.addClient(ModContent.DRAWING_BE.get(), ValuePanels::size);
+		// What players can choose on the screen of a Display Link.
+		AllDisplaySourceRenders.register(ModContent.PROGRESS_SOURCE.get(), ProgressWidgets::new);
+		AllDisplaySourceRenders.register(ModContent.RATIO_SOURCE.get(), SingleLineDisplaySourceRender::new);
+		AllDisplaySourceRenders.register(ModContent.PATTERN_SOURCE.get(), SingleLineDisplaySourceRender::new);
 		MachineTooltips.register();
 	}
 }

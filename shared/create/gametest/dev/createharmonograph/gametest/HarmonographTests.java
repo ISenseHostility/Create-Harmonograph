@@ -11,6 +11,7 @@ import java.util.UUID;
 
 import com.mojang.authlib.GameProfile;
 import com.simibubi.create.AllBlocks;
+import com.simibubi.create.api.behaviour.display.DisplaySource;
 import com.simibubi.create.content.contraptions.StructureTransform;
 import com.simibubi.create.content.kinetics.belt.behaviour.DirectBeltInputBehaviour;
 import com.simibubi.create.content.kinetics.belt.item.BeltConnectorItem;
@@ -18,7 +19,11 @@ import com.simibubi.create.content.kinetics.deployer.DeployerBlock;
 import com.simibubi.create.content.kinetics.motor.CreativeMotorBlock;
 import com.simibubi.create.content.kinetics.motor.CreativeMotorBlockEntity;
 import com.simibubi.create.content.logistics.funnel.FunnelBlock;
+import com.simibubi.create.content.redstone.displayLink.DisplayLinkBlock;
+import com.simibubi.create.content.redstone.displayLink.DisplayLinkBlockEntity;
 import com.simibubi.create.content.schematics.requirement.ItemRequirement;
+import com.simibubi.create.content.trains.display.FlapDisplayBlockEntity;
+import com.simibubi.create.content.trains.display.FlapDisplaySection;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import com.simibubi.create.foundation.utility.BlockHelper;
 
@@ -31,6 +36,7 @@ import dev.createharmonograph.drawing.Drawing;
 import dev.createharmonograph.drawing.Ratio;
 import dev.createharmonograph.drawing.Stroke;
 import dev.createharmonograph.harmonograph.HarmonographBlockEntity;
+import dev.createharmonograph.harmonograph.HarmonographInfo;
 import dev.createharmonograph.picture.DrawingBlock;
 import dev.createharmonograph.picture.DrawingBlockEntity;
 import dev.createharmonograph.picture.DrawingItem;
@@ -528,6 +534,44 @@ public class HarmonographTests {
 			.thenSucceed();
 	}
 
+	// Display Links
+
+	@GameTest(timeoutTicks = 400)
+	public static void displayLinksTellWhatTheTableDoes(GameTestHelper helper) {
+		HarmonographBlockEntity table = buildMachine(helper, 128, -256);
+		arm(helper, WEST_ARM).setReach(5);
+		FlapDisplayBlockEntity progress = placeDisplayLink(helper, Direction.SOUTH, ModContent.PROGRESS_SOURCE.get());
+		FlapDisplayBlockEntity ratio = placeDisplayLink(helper, Direction.NORTH, ModContent.RATIO_SOURCE.get());
+		FlapDisplayBlockEntity pattern = placeDisplayLink(helper, Direction.UP, ModContent.PATTERN_SOURCE.get());
+		helper.startSequence()
+			.thenWaitUntil(() -> {
+				assertEquals(firstLine(progress), "0%", "progress without paper");
+				assertEquals(firstLine(ratio), "2 : -1", "speed ratio on the board");
+				assertEquals(firstLine(pattern), HarmonographInfo.pattern(table)
+					.getString(), "pattern on the board");
+			})
+			.thenExecute(() -> load(table, DyeColor.RED))
+			.thenWaitUntil(() -> {
+				int percent = Integer.parseInt(firstLine(progress).replace("%", ""));
+				assertEquals(percent > 10 && percent < 100, true, "progress halfway, with " + percent + "%");
+			})
+			// Not a second later: the table says so itself.
+			.thenWaitUntil(() -> assertEquals(table.getComparatorOutput(), 15, "comparator"))
+			.thenExecuteAfter(1, () -> {
+				assertEquals(firstLine(progress), "100%", "progress of a finished drawing");
+				// What the player chooses on the link's screen.
+				blockEntity(helper, TABLE.south(), DisplayLinkBlockEntity.class).getSourceConfig()
+					.putInt("Mode", 1);
+				setMotor(helper, WEST_ARM, 0);
+			})
+			.thenWaitUntil(() -> {
+				assertEquals(firstLine(progress).matches("\u2588+"), true, "a full progress bar");
+				assertEquals(firstLine(ratio), "", "speed ratio while an arm stands still");
+				assertEquals(firstLine(pattern), "", "pattern while an arm stands still");
+			})
+			.thenSucceed();
+	}
+
 	// Schematics and contraptions
 
 	/** What trains and other contraptions do with a block when they stop in another direction. */
@@ -651,7 +695,97 @@ public class HarmonographTests {
 		helper.succeed();
 	}
 
+	@GameTest
+	public static void glowInkMakesADrawingGlow(GameTestHelper helper) {
+		helper.setBlock(TABLE, Blocks.STONE);
+		BlockPos pos = TABLE.north();
+		Player player = makePlayer(helper);
+		helper.placeAt(player, hold(player, DrawingItem.example()), TABLE, Direction.NORTH);
+		DrawingBlockEntity picture = blockEntity(helper, pos, DrawingBlockEntity.class);
+		Drawing drawing = picture.getDrawing();
+		assertEquals(picture.isGlowing(), false, "glowing without glow ink");
+
+		ItemStack ink = hold(player, new ItemStack(Items.INK_SAC, 2));
+		use(helper, player, pos, Direction.NORTH);
+		assertEquals(ink.getCount(), 2, "ink sacs left if it doesn't glow");
+
+		ItemStack glowInk = hold(player, new ItemStack(Items.GLOW_INK_SAC, 3));
+		use(helper, player, pos, Direction.NORTH);
+		use(helper, player, pos, Direction.NORTH);
+		assertEquals(glowInk.getCount(), 2, "glow ink sacs left after using it twice");
+		assertEquals(picture.isGlowing(), true, "glowing with glow ink");
+		assertEquals(picture.getDrawing(), drawing, "drawing with glow ink");
+		DrawingBlockEntity loaded = (DrawingBlockEntity) RegisteredTests.saveAndLoad(picture);
+		assertEquals(loaded.isGlowing(), true, "glowing after loading");
+		assertEquals(loaded.getDrawing(), drawing, "drawing after loading");
+
+		hold(player, ink);
+		use(helper, player, pos, Direction.NORTH);
+		assertEquals(ink.getCount(), 1, "ink sacs left after using one");
+		assertEquals(picture.isGlowing(), false, "glowing after an ink sac");
+		helper.succeed();
+	}
+
+	/** Nobody gets glow ink for free. */
+	@GameTest
+	public static void schematicsNeedGlowInkForADrawingThatGlows(GameTestHelper helper) {
+		helper.setBlock(TABLE, Blocks.STONE);
+		Player player = makePlayer(helper);
+		helper.placeAt(player, hold(player, DrawingItem.example()), TABLE, Direction.NORTH);
+		DrawingBlockEntity picture = blockEntity(helper, TABLE.north(), DrawingBlockEntity.class);
+		picture.setGlowing(true);
+		var needed = ItemRequirement.of(picture.getBlockState(), picture)
+			.getRequiredItems();
+		assertEquals(needed.size(), 2, "kinds of items for a drawing that glows");
+		assertEquals(needed.get(0)
+			.matches(DrawingItem.example()), true, "the drawing comes first");
+		assertEquals(needed.get(1).stack.getItem(), Items.GLOW_INK_SAC, "second item");
+		assertEquals(needed.get(1).stack.getCount(), 1, "glow ink sacs");
+
+		BlockPos copy = TABLE.above(3)
+			.north();
+		helper.setBlock(TABLE.above(3), Blocks.STONE);
+		BlockHelper.placeSchematicBlock(helper.getLevel(), picture.getBlockState(), helper.absolutePos(copy),
+			needed.get(0).stack, RegisteredTests.copyForSchematic(picture));
+		DrawingBlockEntity copied = blockEntity(helper, copy, DrawingBlockEntity.class);
+		assertEquals(copied.isGlowing(), true, "glowing from a schematic");
+		assertEquals(copied.getDrawing(), picture.getDrawing(), "drawing from a schematic");
+		helper.succeed();
+	}
+
 	// Helpers
+
+	/** On a side of the table, or on top of it. It writes on a Display Board next to it. */
+	private static FlapDisplayBlockEntity placeDisplayLink(GameTestHelper helper, Direction side, DisplaySource source) {
+		BlockPos link = TABLE.relative(side);
+		BlockPos board = link.relative(side);
+		helper.setBlock(board, AllBlocks.DISPLAY_BOARD.getDefaultState()
+			.setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH));
+		// A board only shows something while a cogwheel turns it.
+		helper.setBlock(board.west(), AllBlocks.COGWHEEL.getDefaultState()
+			.setValue(BlockStateProperties.AXIS, Direction.Axis.Z));
+		placeMotor(helper, board.west()
+			.south(), Direction.NORTH, 64);
+		helper.setBlock(link, AllBlocks.DISPLAY_LINK.getDefaultState()
+			.setValue(DisplayLinkBlock.FACING, side));
+		DisplayLinkBlockEntity entity = blockEntity(helper, link, DisplayLinkBlockEntity.class);
+		entity.target(helper.absolutePos(board));
+		entity.activeSource = source;
+		return blockEntity(helper, board, FlapDisplayBlockEntity.class);
+	}
+
+	private static String firstLine(FlapDisplayBlockEntity board) {
+		StringBuilder text = new StringBuilder();
+		for (FlapDisplaySection section : board.getLines()
+			.get(0)
+			.getSections())
+			// There is no text at all until a link writes something.
+			if (section.getText() != null)
+				text.append(section.getText()
+					.getString());
+		return text.toString()
+			.trim();
+	}
 
 	/** A table with arms at the west and east side, and a motor below each arm. */
 	private static HarmonographBlockEntity buildMachine(GameTestHelper helper, int westRpm, int eastRpm) {

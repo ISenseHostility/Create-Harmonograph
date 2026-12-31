@@ -52,6 +52,8 @@ public final class ClientTest {
 			useHoppers();
 			lookAtTheDrawings();
 			changeNumbers();
+			useGlowInk();
+			useADisplayLink();
 			lookAtTheItems();
 			ponder();
 		} catch (Throwable error) {
@@ -256,6 +258,77 @@ public final class ClientTest {
 			.getSize() > 1));
 		game.screenshot("size-after");
 		game.hold("minecraft:air");
+	}
+
+	// Glow ink
+
+	/** At midnight, so that there is a difference. */
+	private void useGlowInk() {
+		BlockPos hung = new BlockPos(-4, FLOOR + 1, 19);
+		game.look(-3.5, FLOOR + 1.9, 17, -3.5, FLOOR + 1.5, 20);
+		game.hold("minecraft:glow_ink_sac");
+		game.use(hung, Direction.NORTH);
+		game.check("glow ink makes a drawing glow, and the player sees that", () -> game.onClient(() -> game
+			.clientBlockEntity(hung, DrawingBlockEntity.class)
+			.isGlowing()));
+		game.hold("minecraft:air");
+		game.command("time set midnight");
+		// The largest one glows, and the one next to it doesn't.
+		BlockPos large = game.onClient(() -> picture(8).getBlockPos());
+		game.hold("minecraft:glow_ink_sac");
+		game.look(large.getX() + 0.5, large.getY() + 0.5, 16.5, large.getX() + 0.5, large.getY() + 0.5, 20);
+		game.use(large, Direction.NORTH);
+		game.check("a large drawing glows too", () -> game.onClient(() -> picture(8).isGlowing()));
+		game.hold("minecraft:air");
+		game.look(33, FLOOR + 5, 9, 33, FLOOR + 4.5, 20);
+		game.screenshot("glow-at-night");
+		game.look(-3.5, FLOOR + 2.4, 15.5, -3, FLOOR + 1.6, 20);
+		game.screenshot("glow-small-at-night");
+		game.command("time set noon");
+		game.look(33, FLOOR + 5, 9, 33, FLOOR + 4.5, 20);
+		// The server only tells the time once a second.
+		Game.pause(2000);
+		game.screenshot("glow-at-noon");
+	}
+
+	// Display Links
+
+	/** Like a player does it: click the display first, then the table, and then choose what to show. */
+	private void useADisplayLink() {
+		BlockPos display = new BlockPos(SLOW_TABLE.getX() + 1, FLOOR + 3, 4);
+		for (int i = 0; i < 3; i++)
+			game.command("setblock %s create:display_board[facing=north]".formatted(text(display.west(i))));
+		game.command("setblock %s create:cogwheel[axis=z]".formatted(text(display.east())));
+		game.command("setblock %s create:creative_motor[facing=north]{ScrollValue:64}".formatted(text(display.east()
+			.south())));
+		game.look(1.5, FLOOR + 3.6, 1.8, 0.5, FLOOR + 3.5, 4);
+		game.hold("create:display_link");
+		game.use(display, Direction.NORTH);
+		game.use(SLOW_TABLE, Direction.SOUTH);
+		game.hold("minecraft:air");
+		BlockPos link = SLOW_TABLE.south();
+		for (String source : new String[] { "progress", "speed-ratio", "pattern" }) {
+			game.use(link, Direction.UP);
+			game.waitFor("the screen of the Display Link", 30, () -> game.onClient(() -> game.screen() != null));
+			if (!source.equals("progress"))
+				game.nextDisplaySource();
+			game.screenshot("display-link-" + source);
+			game.closeScreen();
+			game.look(0.5, FLOOR + 3.4, 1.2, 0.5, FLOOR + 3.5, 4);
+			game.waitFor("the display shows it", 30, () -> game.onClient(() -> !game.displayText(display)
+				.isBlank()));
+			game.check("the display shows the " + source, () -> {
+				String text = game.onClient(() -> game.displayText(display));
+				return switch (source) {
+					case "progress" -> text.contains("%");
+					case "speed-ratio" -> text.contains("2 : -1");
+					default -> text.toLowerCase().contains("3 points");
+				};
+			});
+			// The flaps need a moment to turn.
+			Game.pause(4000);
+			game.screenshot("display-" + source);
+		}
 	}
 
 	// Items

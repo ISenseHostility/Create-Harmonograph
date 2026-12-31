@@ -4,6 +4,7 @@ import com.simibubi.create.AllCreativeModeTabs;
 import com.simibubi.create.api.stress.BlockStressValues;
 
 import dev.createharmonograph.arm.DrawingArmBlockEntity;
+import dev.createharmonograph.harmonograph.TableDisplaySources;
 import dev.createharmonograph.picture.DrawingItem;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.bus.api.IEventBus;
@@ -31,8 +32,10 @@ public class CreateHarmonograph {
 	}
 
 	private void commonSetup(FMLCommonSetupEvent event) {
-		event.enqueueWork(() -> BlockStressValues.IMPACTS.register(ModContent.DRAWING_ARM.get(),
-			() -> DrawingArmBlockEntity.STRESS_IMPACT));
+		event.enqueueWork(() -> {
+			BlockStressValues.IMPACTS.register(ModContent.DRAWING_ARM.get(), () -> DrawingArmBlockEntity.STRESS_IMPACT);
+			TableDisplaySources.register();
+		});
 	}
 
 	/** Machines only find the table's inventory if it is one of these. */

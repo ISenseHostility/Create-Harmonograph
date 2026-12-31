@@ -9,6 +9,7 @@ import org.jetbrains.annotations.Nullable;
 import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
 import com.simibubi.create.content.kinetics.belt.behaviour.DirectBeltInputBehaviour;
+import com.simibubi.create.content.redstone.displayLink.DisplayLinkBlock;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 
 import dev.createharmonograph.ModContent;
@@ -244,6 +245,8 @@ public class HarmonographBlockEntity extends VersionedBlockEntity implements IHa
 			return;
 		comparatorOutput = output;
 		level.updateNeighbourForOutputSignal(worldPosition, getBlockState().getBlock());
+		// Display Links look by themselves too, but this makes them show the end of a line right away.
+		DisplayLinkBlock.notifyGatherers(level, worldPosition);
 	}
 
 	// What players put in and take out

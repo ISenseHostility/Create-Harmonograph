@@ -38,6 +38,8 @@ public class PictureRenderer implements BlockEntityRenderer<DrawingBlockEntity, 
 		SmartBlockEntityRenderer.extractBase(picture, state, crumbling);
 		state.texture = SheetTextures.get(picture.getDrawing());
 		state.area = picture.getArea();
+		if (picture.isGlowing())
+			state.lightCoords = SheetRenderer.FULL_LIGHT;
 	}
 
 	@Override

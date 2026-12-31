@@ -30,6 +30,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
@@ -122,7 +123,7 @@ final class Game {
 		System.out.println("[client test] " + text);
 	}
 
-	private static void pause(int milliseconds) {
+	static void pause(int milliseconds) {
 		try {
 			Thread.sleep(milliseconds);
 		} catch (InterruptedException error) {
@@ -308,6 +309,38 @@ final class Game {
 	void setScreen(Screen screen) {
 		Object holder = hasField(Minecraft.class, "screen") ? mc : mc.gui;
 		invoke(method(holder.getClass(), "setScreen"), holder, screen);
+	}
+
+	/** Like the Escape key. Some screens only send what the player chose when they close. */
+	void closeScreen() {
+		onClient(() -> {
+			screen().onClose();
+			return null;
+		});
+		waitFor("the screen is gone", 30, () -> onClient(() -> screen() == null));
+	}
+
+	/** Like scrolling over the first choice on the screen of a Display Link. */
+	void nextDisplaySource() {
+		onClient(() -> {
+			Object selector = get(screen(), "sourceTypeSelector");
+			int now = (int) invoke(method(selector.getClass(), "getState"), selector);
+			invoke(method(selector.getClass(), "setState"), selector, now + 1);
+			return invoke(method(selector.getClass(), "onChanged"), selector);
+		});
+	}
+
+	/** What the first line of a Display Board says. */
+	String displayText(BlockPos pos) {
+		Object board = mc.level.getBlockEntity(pos);
+		Object controller = invoke(method(board.getClass(), "getController"), board);
+		if (controller == null)
+			return "";
+		Object line = ((List<?>) invoke(method(controller.getClass(), "getLines"), controller)).get(0);
+		StringBuilder text = new StringBuilder();
+		for (Object section : (List<?>) invoke(method(line.getClass(), "getSections"), line))
+			text.append(((Component) invoke(method(section.getClass(), "getText"), section)).getString());
+		return text.toString();
 	}
 
 	/** Moves the real mouse to a slot of the screen that is open. */

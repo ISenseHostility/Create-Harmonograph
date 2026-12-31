@@ -3,11 +3,15 @@ package dev.createharmonograph;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
+import com.zurrtum.create.api.registry.CreateRegistries;
+
 import dev.createharmonograph.arm.DrawingArmBlock;
 import dev.createharmonograph.arm.DrawingArmBlockEntity;
 import dev.createharmonograph.drawing.Drawing;
 import dev.createharmonograph.harmonograph.HarmonographBlock;
 import dev.createharmonograph.harmonograph.HarmonographBlockEntity;
+import dev.createharmonograph.harmonograph.HarmonographInfo;
+import dev.createharmonograph.harmonograph.TableDisplaySources;
 import dev.createharmonograph.picture.DrawingBlock;
 import dev.createharmonograph.picture.DrawingBlockEntity;
 import dev.createharmonograph.picture.DrawingItem;
@@ -59,6 +63,14 @@ public final class ModContent {
 			.networkSynchronized(ByteBufCodecs.fromCodec(Drawing.CODEC))
 			.cacheEncoding()
 			.build());
+
+	/** What Display Links can show about a table. */
+	public static final Supplier<TableDisplaySources.Progress> PROGRESS_SOURCE =
+		register(CreateRegistries.DISPLAY_SOURCE, "progress", new TableDisplaySources.Progress());
+	public static final Supplier<TableDisplaySources.Text> RATIO_SOURCE =
+		register(CreateRegistries.DISPLAY_SOURCE, "speed_ratio", new TableDisplaySources.Text(HarmonographInfo::ratio));
+	public static final Supplier<TableDisplaySources.Text> PATTERN_SOURCE =
+		register(CreateRegistries.DISPLAY_SOURCE, "pattern", new TableDisplaySources.Text(HarmonographInfo::pattern));
 
 	private ModContent() {}
 

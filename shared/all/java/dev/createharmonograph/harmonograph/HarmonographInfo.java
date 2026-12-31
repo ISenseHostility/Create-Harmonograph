@@ -2,6 +2,8 @@ package dev.createharmonograph.harmonograph;
 
 import java.util.List;
 
+import org.jetbrains.annotations.Nullable;
+
 import dev.createharmonograph.arm.DrawingArmBlockEntity;
 import dev.createharmonograph.drawing.Ratio;
 import dev.createharmonograph.picture.DrawingText;
@@ -36,24 +38,45 @@ public final class HarmonographInfo {
 		if (arms.size() < 2)
 			return true;
 
+		MutableComponent ratio = ratio(harmonograph);
+		MutableComponent pattern = pattern(harmonograph);
+		if (ratio == null || pattern == null) {
+			addNeed(tooltip, "needs_rotation");
+			return true;
+		}
+		add(tooltip, 1, Component.translatable(KEY + "ratio", ratio.withStyle(ChatFormatting.AQUA))
+			.withStyle(ChatFormatting.GRAY));
+		add(tooltip, 1, Component.translatable(KEY + "pattern", pattern.withStyle(ChatFormatting.AQUA))
+			.withStyle(ChatFormatting.GRAY));
+		return true;
+	}
+
+	/** The ratio between the speeds of the arms, or null if they don't both turn. */
+	@Nullable
+	public static MutableComponent ratio(HarmonographBlockEntity harmonograph) {
+		Ratio ratio = currentRatio(harmonograph.getArms());
+		return ratio == null ? null : DrawingText.ratio(ratio);
+	}
+
+	/** What the arms draw at their speeds, or null if they don't both turn. */
+	@Nullable
+	public static MutableComponent pattern(HarmonographBlockEntity harmonograph) {
+		List<DrawingArmBlockEntity> arms = harmonograph.getArms();
+		Ratio ratio = currentRatio(arms);
+		return ratio == null ? null : DrawingText.pattern(ratio, arms.get(0)
+			.getReach(), arms.get(1)
+				.getReach());
+	}
+
+	@Nullable
+	private static Ratio currentRatio(List<DrawingArmBlockEntity> arms) {
+		if (arms.size() < 2)
+			return null;
 		float speedA = arms.get(0)
 			.getSpeed();
 		float speedB = arms.get(1)
 			.getSpeed();
-		if (speedA == 0 || speedB == 0) {
-			addNeed(tooltip, "needs_rotation");
-			return true;
-		}
-		Ratio ratio = Ratio.of(speedA, speedB);
-		add(tooltip, 1, Component.translatable(KEY + "ratio", DrawingText.ratio(ratio)
-			.withStyle(ChatFormatting.AQUA))
-			.withStyle(ChatFormatting.GRAY));
-		add(tooltip, 1, Component.translatable(KEY + "pattern", DrawingText.pattern(ratio, arms.get(0)
-			.getReach(), arms.get(1)
-				.getReach())
-			.withStyle(ChatFormatting.AQUA))
-			.withStyle(ChatFormatting.GRAY));
-		return true;
+		return speedA == 0 || speedB == 0 ? null : Ratio.of(speedA, speedB);
 	}
 
 	private static Component percent(float progress) {

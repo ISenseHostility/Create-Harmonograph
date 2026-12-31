@@ -9,6 +9,7 @@ import org.jspecify.annotations.Nullable;
 import com.zurrtum.create.api.behaviour.BlockEntityBehaviour;
 import com.zurrtum.create.content.kinetics.base.KineticBlockEntity;
 import com.zurrtum.create.content.kinetics.belt.behaviour.DirectBeltInputBehaviour;
+import com.zurrtum.create.content.redstone.displayLink.DisplayLinkBlock;
 import com.zurrtum.create.foundation.blockEntity.SmartBlockEntity;
 
 import dev.createharmonograph.ModContent;
@@ -244,6 +245,8 @@ public class HarmonographBlockEntity extends SmartBlockEntity {
 			return;
 		comparatorOutput = output;
 		level.updateNeighbourForOutputSignal(worldPosition, getBlockState().getBlock());
+		// Display Links look by themselves too, but this makes them show the end of a line right away.
+		DisplayLinkBlock.notifyGatherers(level, worldPosition);
 	}
 
 	// What players put in and take out

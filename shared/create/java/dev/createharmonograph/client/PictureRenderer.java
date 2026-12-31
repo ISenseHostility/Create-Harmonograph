@@ -15,6 +15,7 @@ public class PictureRenderer extends SafeBlockEntityRenderer<DrawingBlockEntity>
 	@Override
 	protected void renderSafe(DrawingBlockEntity picture, float partialTicks, PoseStack ms, MultiBufferSource buffer,
 		int light, int overlay) {
-		SheetRenderer.renderPicture(picture.getDrawing(), picture.getArea(), ms, buffer, light);
+		SheetRenderer.renderPicture(picture.getDrawing(), picture.getArea(), ms, buffer,
+			picture.isGlowing() ? SheetRenderer.FULL_LIGHT : light);
 	}
 }

@@ -2,11 +2,16 @@ package dev.createharmonograph;
 
 import java.util.function.Supplier;
 
+import com.simibubi.create.api.behaviour.display.DisplaySource;
+import com.simibubi.create.api.registry.CreateRegistries;
+
 import dev.createharmonograph.arm.DrawingArmBlock;
 import dev.createharmonograph.arm.DrawingArmBlockEntity;
 import dev.createharmonograph.drawing.Drawing;
 import dev.createharmonograph.harmonograph.HarmonographBlock;
 import dev.createharmonograph.harmonograph.HarmonographBlockEntity;
+import dev.createharmonograph.harmonograph.HarmonographInfo;
+import dev.createharmonograph.harmonograph.TableDisplaySources;
 import dev.createharmonograph.picture.DrawingBlock;
 import dev.createharmonograph.picture.DrawingBlockEntity;
 import dev.createharmonograph.picture.DrawingItem;
@@ -30,6 +35,8 @@ public final class ModContent {
 		DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, CreateHarmonograph.ID);
 	private static final DeferredRegister.DataComponents DATA =
 		DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE, CreateHarmonograph.ID);
+	private static final DeferredRegister<DisplaySource> DISPLAY_SOURCES =
+		DeferredRegister.create(CreateRegistries.DISPLAY_SOURCE, CreateHarmonograph.ID);
 
 	/** The table with the paper and the pen. */
 	public static final DeferredBlock<HarmonographBlock> HARMONOGRAPH =
@@ -64,6 +71,14 @@ public final class ModContent {
 			.networkSynchronized(ByteBufCodecs.fromCodec(Drawing.CODEC))
 			.cacheEncoding());
 
+	/** What Display Links can show about a table. */
+	public static final Supplier<TableDisplaySources.Progress> PROGRESS_SOURCE =
+		DISPLAY_SOURCES.register("progress", TableDisplaySources.Progress::new);
+	public static final Supplier<TableDisplaySources.Text> RATIO_SOURCE =
+		DISPLAY_SOURCES.register("speed_ratio", () -> new TableDisplaySources.Text(HarmonographInfo::ratio));
+	public static final Supplier<TableDisplaySources.Text> PATTERN_SOURCE =
+		DISPLAY_SOURCES.register("pattern", () -> new TableDisplaySources.Text(HarmonographInfo::pattern));
+
 	private ModContent() {}
 
 	static void register(IEventBus modBus) {
@@ -71,5 +86,6 @@ public final class ModContent {
 		ITEMS.register(modBus);
 		BLOCK_ENTITIES.register(modBus);
 		DATA.register(modBus);
+		DISPLAY_SOURCES.register(modBus);
 	}
 }

@@ -15,9 +15,12 @@ import dev.createharmonograph.version.VersionDifferences;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.BlockGetter;
@@ -38,6 +41,7 @@ import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
@@ -127,18 +131,27 @@ public class DrawingBlock extends Block implements IBE<DrawingBlockEntity>, IWre
 			.orElse(ItemStack.EMPTY);
 	}
 
+	@Override
+	protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
+		InteractionHand hand, BlockHitResult hit) {
+		InteractionResult result = onBlockEntityUse(level, pos, picture -> picture.use(player, hand));
+		return result == InteractionResult.PASS ? InteractionResult.TRY_WITH_EMPTY_HAND : result;
+	}
+
 	/** The wrench is for the size of the picture. Turning it would make it fall off the wall. */
 	@Override
 	public InteractionResult onWrenched(BlockState state, UseOnContext context) {
 		return InteractionResult.PASS;
 	}
 
-	/** A Schematicannon needs this very drawing. Any other one would lose what is on it. */
+	/** A Schematicannon needs this very drawing, and new glow ink. Any other drawing would lose what is on it. */
 	@Override
 	public ItemRequirement getRequiredItems(BlockState state, @Nullable BlockEntity blockEntity) {
 		Drawing drawing = blockEntity instanceof DrawingBlockEntity picture ? picture.getDrawing() : Drawing.BLANK;
-		return new ItemRequirement(new ItemRequirement.StrictNbtStackRequirement(DrawingItem.withDrawing(drawing),
-			ItemRequirement.ItemUseType.CONSUME));
+		boolean isGlowing = blockEntity instanceof DrawingBlockEntity picture && picture.isGlowing();
+		ItemRequirement paper = new ItemRequirement(new ItemRequirement.StrictNbtStackRequirement(
+			DrawingItem.withDrawing(drawing), ItemRequirement.ItemUseType.CONSUME));
+		return isGlowing ? paper.union(new ItemRequirement(ItemRequirement.ItemUseType.CONSUME, Items.GLOW_INK_SAC)) : paper;
 	}
 
 	// Shape

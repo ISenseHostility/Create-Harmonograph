@@ -526,6 +526,29 @@ def check_hoppers(server):
     expect(server.data(table, "Sheet"), None, "the sheet on the table")
 
 
+def check_display_link(server, minecraft):
+    """A Display Link at the north of a table, which writes on a sign."""
+    x, y, z = table = build_machine(server, 140, 128, -256)
+    link, sign = (x, y, z - 1), (x, y, z - 2)
+    set_block(server, (x, y - 1, z - 2), "minecraft:stone")
+    set_block(server, sign, "minecraft:oak_sign")
+    offset = "{X:0,Y:0,Z:-1}" if minecraft == "1.20.1" else "[I;0,0,-1]"
+
+    def show(source):
+        return f'{{TargetOffset:{offset},Source:{{Id:"{MOD}:{source}"}}}}'
+
+    def says(text):
+        return lambda: text in str(server.data(sign, "front_text"))
+
+    set_block(server, link, f"create:display_link[facing=north]{show('progress')}")
+    server.until("the sign says 0%", says("0%"))
+    fill(server, table, "red", paper=True)
+    server.until("the sign says 100%", says("100%"))
+    for source, text in (("speed_ratio", "2 : -1"), ("pattern", "3 points")):
+        server.ask(f"data merge block {link[0]} {link[1]} {link[2]} {show(source)}", "Modified block data")
+        server.until(f"the sign says {text}", says(text))
+
+
 FIRST = stroke(-2, 1, 12, 7, "red")
 SECOND = stroke(-2, 1, 12, 7, "blue")
 
@@ -544,6 +567,20 @@ def run(combination, old_jar, new_jar, report):
         for pos, saved in kept.items():
             check_kept(server, pos, saved)
         report("kept the tables, arms and drawings of the last release")
+
+        # Drawings only glow after someone used glow ink. That has to survive the restart too.
+        pictures = [pos for pos, saved in kept.items() if "Drawing" in saved]
+        for x, y, z in pictures:
+            expect(server.data((x, y, z), "Glowing"), None, f"Glowing of the old drawing at {(x, y, z)}")
+        for x, y, z in pictures[::2]:
+            server.ask(f"data merge block {x} {y} {z} {{Glowing:1b}}", r"Modified block data")
+            kept[x, y, z]["Glowing"] = 1.0
+        for pos, saved in kept.items():
+            check_kept(server, pos, saved)
+        report("made drawings glow")
+
+        check_display_link(server, combination.minecraft)
+        report("told a Display Link the progress, the speed ratio and the pattern")
 
         check_hoppers(server)
         report("made drawings with only hoppers around it")

@@ -2,10 +2,14 @@ package dev.createharmonograph;
 
 import java.util.function.Supplier;
 
+import com.simibubi.create.api.registry.CreateBuiltInRegistries;
+
 import dev.createharmonograph.arm.DrawingArmBlock;
 import dev.createharmonograph.arm.DrawingArmBlockEntity;
 import dev.createharmonograph.harmonograph.HarmonographBlock;
 import dev.createharmonograph.harmonograph.HarmonographBlockEntity;
+import dev.createharmonograph.harmonograph.HarmonographInfo;
+import dev.createharmonograph.harmonograph.TableDisplaySources;
 import dev.createharmonograph.picture.DrawingBlock;
 import dev.createharmonograph.picture.DrawingBlockEntity;
 import dev.createharmonograph.picture.DrawingItem;
@@ -44,6 +48,14 @@ public final class ModContent {
 		register(BuiltInRegistries.ITEM, "drawing", new DrawingItem(DRAWING.get(), new Item.Properties()));
 	public static final Supplier<BlockEntityType<DrawingBlockEntity>> DRAWING_BE =
 		registerBlockEntity("drawing", DrawingBlockEntity::new, DRAWING.get());
+
+	/** What Display Links can show about a table. */
+	public static final Supplier<TableDisplaySources.Progress> PROGRESS_SOURCE =
+		register(CreateBuiltInRegistries.DISPLAY_SOURCE, "progress", new TableDisplaySources.Progress());
+	public static final Supplier<TableDisplaySources.Text> RATIO_SOURCE =
+		register(CreateBuiltInRegistries.DISPLAY_SOURCE, "speed_ratio", new TableDisplaySources.Text(HarmonographInfo::ratio));
+	public static final Supplier<TableDisplaySources.Text> PATTERN_SOURCE =
+		register(CreateBuiltInRegistries.DISPLAY_SOURCE, "pattern", new TableDisplaySources.Text(HarmonographInfo::pattern));
 
 	private ModContent() {}
 

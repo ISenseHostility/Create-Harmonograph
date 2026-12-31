@@ -19,6 +19,8 @@ final class SheetRenderer {
 
 	/** The space around the item, just like the flat pictures of other items. */
 	static final float ITEM_EDGE = 1 / 16f;
+	/** The brightest there is, for drawings with glow ink. */
+	static final int FULL_LIGHT = 0xF000F0;
 	/** Leaves an edge of wall around drawings that hang on it, no matter how large they are. In blocks. */
 	private static final float MARGIN = 1 / 16f;
 	/** Without this, the front and the back flicker whenever something else tells the game to show both. */
