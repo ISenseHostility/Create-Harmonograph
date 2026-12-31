@@ -14,5 +14,10 @@
       "fabric-26.2": 10727907,
       "fabric-26.3": 10727910
     }
+  },
+  "1.2.0": {
+    "status": "publishing",
+    "commit": "09c1177",
+    "files": {}
   }
 }
