@@ -39,7 +39,7 @@ Give it two spinning shafts, and it draws a pattern that you can hang on your wa
     <td width="50%" valign="top">
       <img src="branding/hang.gif" alt="A drawing on a brick wall that gets larger, while two people look at it" width="100%">
       <h3>Hang it</h3>
-      Use a drawing on a wall, floor or ceiling to hang it there. A wrench makes it larger, up to 8x8 blocks. The lines stay thin and sharp, because the game remembers the settings of a drawing instead of a picture. With a glow ink sac, it glows in the dark.
+      Use a drawing on a wall, floor or ceiling to hang it there. A wrench makes it larger, up to 8x8 blocks. The lines stay thin and sharp, because the game remembers the settings of a drawing instead of a picture. With a glow ink sac, it glows in the dark, and a stick or a brass sheet gives it a frame. Drawings also ride along on trains and other contraptions.
     </td>
     <td width="50%" valign="top">
       <img src="branding/automate.gif" alt="A deployer puts new paper on the table as soon as a lamp lights up" width="100%">

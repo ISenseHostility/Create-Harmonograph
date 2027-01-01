@@ -2,6 +2,14 @@
 
 Each version has a heading with its number. The text below it also ends up on CurseForge when you publish.
 
+## 1.3.0
+
+- Update the server and the players together: this version adds something that both of them need to know about.
+- Drawings that hang somewhere can now have a frame. Use a stick on one for a wooden frame, or a brass sheet for a brass one. This works for every size. You get the frame back when you use the other kind, or when you take the drawing down.
+- A Schematicannon asks for a stick or a brass sheet for every drawing with a frame.
+- The first Ponder scene now shows the frames too.
+- Fixed drawings that fell off when a train or another contraption took the block they hung on. They now go along without super glue, like ladders and torches.
+
 ## 1.2.0
 
 - Update the server and the players together: this version adds things that both of them need to know about.
