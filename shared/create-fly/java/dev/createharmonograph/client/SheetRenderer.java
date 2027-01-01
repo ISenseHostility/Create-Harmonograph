@@ -5,7 +5,9 @@ import org.joml.Vector3f;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 
+import dev.createharmonograph.CreateHarmonograph;
 import dev.createharmonograph.drawing.Drawing;
+import dev.createharmonograph.picture.Frame;
 import dev.createharmonograph.picture.PictureArea;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
@@ -44,6 +46,12 @@ final class SheetRenderer {
 		// Like maps, pictures are equally bright on every wall. So they get the light of something that lies flat.
 		quad(texture, ms, collector, light, OverlayTexture.NO_OVERLAY, area.front(), Direction.UP,
 			corner(area, low, low), corner(area, high, low), corner(area, high, high), corner(area, low, high));
+	}
+
+	static void submitFrame(Frame frame, PictureArea area, PoseStack ms, SubmitNodeCollector collector, int light) {
+		collector.submitCustomGeometry(ms,
+			RenderTypes.entitySolid(CreateHarmonograph.id(MachineParts.frameTexture(frame))), (pose, vertices) -> FrameShape
+				.build(area, (pos, u, v) -> add(vertices, pose, pos, u, v, light, OverlayTexture.NO_OVERLAY, Direction.UP)));
 	}
 
 	private static Vector3f corner(PictureArea area, float across, float height) {

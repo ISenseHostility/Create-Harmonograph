@@ -2,12 +2,15 @@ package dev.createharmonograph.picture;
 
 import java.util.List;
 
+import org.jspecify.annotations.Nullable;
+
 import com.zurrtum.create.api.behaviour.BlockEntityBehaviour;
 import com.zurrtum.create.foundation.blockEntity.SmartBlockEntity;
 import com.zurrtum.create.foundation.blockEntity.behaviour.scrollValue.ServerScrollValueBehaviour;
 
 import dev.createharmonograph.ModContent;
 import dev.createharmonograph.drawing.Drawing;
+import dev.createharmonograph.version.VersionDifferences;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.sounds.SoundEvents;
@@ -29,6 +32,8 @@ public class DrawingBlockEntity extends SmartBlockEntity {
 
 	private Drawing drawing = Drawing.BLANK;
 	private boolean glowing;
+	@Nullable
+	private Frame frame;
 	private ServerScrollValueBehaviour size;
 
 	public DrawingBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
@@ -67,9 +72,45 @@ public class DrawingBlockEntity extends SmartBlockEntity {
 		sendData();
 	}
 
-	/** Someone right-clicked it. The two kinds of ink sacs do the same as on a sign. */
+	/** What is around it, or null if it is only paper. */
+	@Nullable
+	public Frame getFrame() {
+		return frame;
+	}
+
+	public void setFrame(@Nullable Frame frame) {
+		this.frame = frame;
+		setChanged();
+		sendData();
+	}
+
+	/** Someone right-clicked it. */
 	InteractionResult use(Player player, InteractionHand hand) {
 		ItemStack held = player.getItemInHand(hand);
+		Frame newFrame = FrameItems.from(held);
+		return newFrame == null ? useInk(player, held) : useFrame(player, held, newFrame);
+	}
+
+	/** Every drawing has one frame at most, so the old one comes back. */
+	private InteractionResult useFrame(Player player, ItemStack held, Frame newFrame) {
+		if (newFrame == frame || !player.mayBuild())
+			return InteractionResult.PASS;
+		if (level.isClientSide())
+			return InteractionResult.SUCCESS;
+		Frame previous = frame;
+		setFrame(newFrame);
+		level.playSound(null, worldPosition, newFrame == Frame.WOOD ? SoundEvents.WOOD_PLACE : SoundEvents.COPPER_PLACE,
+			SoundSource.BLOCKS, 1, 1);
+		if (player.getAbilities().instabuild)
+			return InteractionResult.SUCCESS;
+		held.shrink(1);
+		if (previous != null)
+			VersionDifferences.giveBack(player, new ItemStack(FrameItems.of(previous)));
+		return InteractionResult.SUCCESS;
+	}
+
+	/** The two kinds of ink sacs do the same as on a sign. */
+	private InteractionResult useInk(Player player, ItemStack held) {
 		boolean glow = held.is(Items.GLOW_INK_SAC);
 		if (glow == glowing || !glow && !held.is(Items.INK_SAC) || !player.mayBuild())
 			return InteractionResult.PASS;
@@ -108,6 +149,7 @@ public class DrawingBlockEntity extends SmartBlockEntity {
 		output.store("Drawing", Drawing.CODEC, drawing);
 		if (glowing)
 			output.putBoolean("Glowing", true);
+		output.storeNullable("Frame", Frame.CODEC, frame);
 	}
 
 	/** What a schematic may copy. A Schematicannon only hangs up a drawing if it has the same one, so nobody gets it for free. */
@@ -123,5 +165,7 @@ public class DrawingBlockEntity extends SmartBlockEntity {
 		drawing = input.read("Drawing", Drawing.CODEC)
 			.orElse(Drawing.BLANK);
 		glowing = input.getBooleanOr("Glowing", false);
+		frame = input.read("Frame", Frame.CODEC)
+			.orElse(null);
 	}
 }

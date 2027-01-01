@@ -17,5 +17,8 @@ public class PictureRenderer extends SafeBlockEntityRenderer<DrawingBlockEntity>
 		int light, int overlay) {
 		SheetRenderer.renderPicture(picture.getDrawing(), picture.getArea(), ms, buffer,
 			picture.isGlowing() ? SheetRenderer.FULL_LIGHT : light);
+		// Glow ink is only on the paper.
+		if (picture.getFrame() != null)
+			SheetRenderer.renderFrame(picture.getFrame(), picture.getArea(), ms, buffer, light);
 	}
 }

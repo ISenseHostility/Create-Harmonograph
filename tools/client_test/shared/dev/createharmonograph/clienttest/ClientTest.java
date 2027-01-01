@@ -10,6 +10,7 @@ import dev.createharmonograph.drawing.Stroke;
 import dev.createharmonograph.harmonograph.HarmonographBlockEntity;
 import dev.createharmonograph.picture.DrawingBlockEntity;
 import dev.createharmonograph.picture.DrawingItem;
+import dev.createharmonograph.picture.Frame;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -52,7 +53,9 @@ public final class ClientTest {
 			useHoppers();
 			lookAtTheDrawings();
 			changeNumbers();
+			useFrames();
 			useGlowInk();
+			rideAContraption();
 			useADisplayLink();
 			lookAtTheItems();
 			ponder();
@@ -118,11 +121,15 @@ public final class ClientTest {
 
 	/** The drawing of this size on the wall, on the player's side. */
 	private DrawingBlockEntity picture(int size) {
+		return game.clientBlockEntity(picturePos(size), DrawingBlockEntity.class);
+	}
+
+	private static BlockPos picturePos(int size) {
 		int x = 41;
 		for (int larger = 8; larger > size; larger--)
 			x -= larger + 1;
 		int before = (size - 1) / 2;
-		return game.clientBlockEntity(new BlockPos(x - before, FLOOR + 1 + before, 19), DrawingBlockEntity.class);
+		return new BlockPos(x - before, FLOOR + 1 + before, 19);
 	}
 
 	// Tables
@@ -258,6 +265,72 @@ public final class ClientTest {
 			.getSize() > 1));
 		game.screenshot("size-after");
 		game.hold("minecraft:air");
+	}
+
+	// Frames
+
+	private void useFrames() {
+		BlockPos hung = new BlockPos(-4, FLOOR + 1, 19);
+		game.look(-3.5, FLOOR + 1.9, 16.5, -3.5, FLOOR + 1.5, 20);
+		for (Frame frame : Frame.values()) {
+			game.hold(frame == Frame.WOOD ? "minecraft:stick" : "create:brass_sheet");
+			game.use(hung, Direction.NORTH);
+			game.check("the player sees a frame of " + frame.getSerializedName(), () -> game.onClient(() -> game
+				.clientBlockEntity(hung, DrawingBlockEntity.class)
+				.getFrame() == frame));
+			game.hold("minecraft:air");
+			game.screenshot("frame-" + frame.getSerializedName());
+		}
+		// Every size, and on every side. One of them stays without a frame, to compare.
+		game.onServer(() -> {
+			for (int size = 1; size <= 8; size++)
+				if (size != 3)
+					game.serverBlockEntity(picturePos(size), DrawingBlockEntity.class)
+						.setFrame(size % 2 == 0 ? Frame.WOOD : Frame.BRASS);
+			game.serverBlockEntity(new BlockPos(-7, FLOOR, 10), DrawingBlockEntity.class)
+				.setFrame(Frame.WOOD);
+			game.serverBlockEntity(new BlockPos(-7, FLOOR + 4, 10), DrawingBlockEntity.class)
+				.setFrame(Frame.BRASS);
+			return null;
+		});
+		game.look(20.5, FLOOR + 5, 1.5, 20.5, FLOOR + 4.5, 20);
+		game.screenshot("frames-wall");
+		game.look(37.5, FLOOR + 4.5, 13, 37.5, FLOOR + 4.5, 20);
+		game.screenshot("frames-large");
+		game.look(6, FLOOR + 2.5, 14, 6, FLOOR + 2.5, 20);
+		game.screenshot("frames-small");
+		game.look(6.2, FLOOR + 1.9, 18.6, 7.5, FLOOR + 1.4, 20);
+		game.screenshot("frames-slanted");
+		game.look(-4, FLOOR + 2.2, 7, -6.5, FLOOR + 0.5, 10.5);
+		game.screenshot("frames-floor");
+		game.look(-4, FLOOR + 1.6, 7, -6.5, FLOOR + 4.8, 10.5);
+		game.screenshot("frames-ceiling");
+	}
+
+	/** A bearing turns a wall with a drawing on it. */
+	private void rideAContraption() {
+		BlockPos bearing = new BlockPos(-6, FLOOR + 1, 0);
+		BlockPos wall = bearing.above();
+		game.command("setblock %s create:mechanical_bearing[facing=up]".formatted(text(bearing)));
+		game.command("setblock %s minecraft:smooth_stone".formatted(text(wall)));
+		for (Direction side : Direction.Plane.HORIZONTAL)
+			drawing(wall.relative(side), side, 1);
+		game.onServer(() -> {
+			game.serverBlockEntity(wall.north(), DrawingBlockEntity.class)
+				.setFrame(Frame.BRASS);
+			game.serverBlockEntity(wall.east(), DrawingBlockEntity.class)
+				.setFrame(Frame.WOOD);
+			return null;
+		});
+		game.look(-5.5, FLOOR + 3.4, -2.4, -5.5, FLOOR + 2.4, 0.5);
+		game.screenshot("contraption-before");
+		game.command("setblock %s create:creative_motor[facing=up]{ScrollValue:4}".formatted(text(bearing.below())));
+		game.check("the bearing takes the drawings along", () -> game.onClient(() -> game.player()
+			.level()
+			.getBlockState(wall)
+			.isAir() && game.clientBlockEntity(wall.north(), DrawingBlockEntity.class) == null));
+		Game.pause(1500);
+		game.screenshot("contraption-turning");
 	}
 
 	// Glow ink

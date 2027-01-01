@@ -5,7 +5,10 @@ import com.zurrtum.create.client.foundation.ponder.CreateSceneBuilder;
 import dev.createharmonograph.arm.DrawingArmBlockEntity;
 import dev.createharmonograph.drawing.Drawing;
 import dev.createharmonograph.harmonograph.HarmonographBlockEntity;
+import dev.createharmonograph.picture.DrawingBlockEntity;
 import dev.createharmonograph.picture.DrawingItem;
+import dev.createharmonograph.picture.Frame;
+import dev.createharmonograph.picture.FrameItems;
 import dev.createharmonograph.version.VersionDifferences;
 import com.zurrtum.create.catnip.math.Pointing;
 import com.zurrtum.create.client.ponder.api.scene.SceneBuilder;
@@ -117,9 +120,20 @@ class HarmonographStage {
 			.createItemOnBeltLike(funnel.below(), Direction.SOUTH, DrawingItem.withDrawing(drawing));
 	}
 
+	/** On a drawing that hangs on a wall. */
+	void useFrame(BlockPos picture, Vec3 middle, Frame frame) {
+		click(middle, new ItemStack(FrameItems.of(frame)));
+		scene.world()
+			.modifyBlockEntity(picture, DrawingBlockEntity.class, entity -> entity.setFrame(frame));
+	}
+
 	private void clickPaper(ItemStack item) {
+		click(paper, item);
+	}
+
+	private void click(Vec3 where, ItemStack item) {
 		scene.overlay()
-			.showControls(paper, Pointing.DOWN, 20)
+			.showControls(where, Pointing.DOWN, 20)
 			.rightClick()
 			.withItem(item);
 		scene.idle(7);

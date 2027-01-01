@@ -3,6 +3,7 @@ package dev.createharmonograph.client.ponder;
 import dev.createharmonograph.drawing.Drawing;
 import dev.createharmonograph.drawing.Stroke;
 import dev.createharmonograph.picture.DrawingBlockEntity;
+import dev.createharmonograph.picture.Frame;
 import com.zurrtum.create.client.ponder.api.scene.SceneBuilder;
 import com.zurrtum.create.client.ponder.api.scene.SceneBuildingUtil;
 import net.minecraft.core.BlockPos;
@@ -76,6 +77,11 @@ class HarmonographScenes {
 		scene.world()
 			.modifyBlockEntity(picture, DrawingBlockEntity.class, entity -> entity.setSize(3));
 		scene.idle(55);
+		stage.say(80, "A stick or a brass sheet gives it a frame", pictureMiddle);
+		stage.useFrame(picture, pictureMiddle, Frame.WOOD);
+		scene.idle(40);
+		stage.useFrame(picture, pictureMiddle, Frame.BRASS);
+		scene.idle(50);
 		scene.markAsFinished();
 	}
 

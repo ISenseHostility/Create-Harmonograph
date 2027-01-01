@@ -44,6 +44,11 @@ public record PictureArea(float[] corner, Direction right, Direction up, Directi
 		return corner[axis.ordinal()] + size * (across * along(right, axis) + height * along(up, axis));
 	}
 
+	/** The same, but this far from the wall instead of on the picture. */
+	public float at(Direction.Axis axis, float across, float height, float depth) {
+		return at(axis, across, height) + (depth - DISTANCE) * along(front, axis);
+	}
+
 	private static int along(Direction direction, Direction.Axis axis) {
 		return direction.getAxis() == axis ? direction.getAxisDirection()
 			.getStep() : 0;

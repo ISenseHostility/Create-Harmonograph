@@ -5,6 +5,7 @@ import com.simibubi.create.api.stress.BlockStressValues;
 
 import dev.createharmonograph.arm.DrawingArmBlockEntity;
 import dev.createharmonograph.harmonograph.TableDisplaySources;
+import dev.createharmonograph.picture.DrawingBlock;
 import dev.createharmonograph.picture.DrawingItem;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.bus.api.IEventBus;
@@ -35,6 +36,7 @@ public class CreateHarmonograph {
 		event.enqueueWork(() -> {
 			BlockStressValues.IMPACTS.register(ModContent.DRAWING_ARM.get(), () -> DrawingArmBlockEntity.STRESS_IMPACT);
 			TableDisplaySources.register();
+			DrawingBlock.registerMovement();
 		});
 	}
 

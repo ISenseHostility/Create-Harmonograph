@@ -2,6 +2,7 @@ package dev.createharmonograph.client;
 
 import dev.createharmonograph.CreateHarmonograph;
 import dev.createharmonograph.drawing.Canvas;
+import dev.createharmonograph.picture.Frame;
 import com.zurrtum.create.client.flywheel.lib.model.baked.PartialModel;
 
 /** The models of everything that moves, and where it is. The numbers have to match tools/make_models.py. */
@@ -32,6 +33,11 @@ final class MachineParts {
 
 	/** Loads this class, so that the game knows about the models before it bakes them. */
 	static void init() {}
+
+	/** Not part of a model, because frames come in every size. */
+	static String frameTexture(Frame frame) {
+		return "textures/entity/frame/" + frame.getSerializedName() + ".png";
+	}
 
 	private static PartialModel part(String name) {
 		return PartialModel.of(CreateHarmonograph.id("block/" + name));

@@ -6,6 +6,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.zurrtum.create.client.foundation.blockEntity.renderer.SmartBlockEntityRenderer;
 
 import dev.createharmonograph.picture.DrawingBlockEntity;
+import dev.createharmonograph.picture.Frame;
 import dev.createharmonograph.picture.PictureArea;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
@@ -23,6 +24,8 @@ public class PictureRenderer implements BlockEntityRenderer<DrawingBlockEntity, 
 	public static class RenderState extends BlockEntityRenderState {
 		private @Nullable Identifier texture;
 		private @Nullable PictureArea area;
+		private @Nullable Frame frame;
+		private int frameLight;
 	}
 
 	public PictureRenderer(BlockEntityRendererProvider.Context context) {}
@@ -38,14 +41,20 @@ public class PictureRenderer implements BlockEntityRenderer<DrawingBlockEntity, 
 		SmartBlockEntityRenderer.extractBase(picture, state, crumbling);
 		state.texture = SheetTextures.get(picture.getDrawing());
 		state.area = picture.getArea();
+		state.frame = picture.getFrame();
+		// Glow ink is only on the paper.
+		state.frameLight = state.lightCoords;
 		if (picture.isGlowing())
 			state.lightCoords = SheetRenderer.FULL_LIGHT;
 	}
 
 	@Override
 	public void submit(RenderState state, PoseStack ms, SubmitNodeCollector collector, CameraRenderState camera) {
-		if (state.texture != null && state.area != null)
-			SheetRenderer.submitPicture(state.texture, state.area, ms, collector, state.lightCoords);
+		if (state.texture == null || state.area == null)
+			return;
+		SheetRenderer.submitPicture(state.texture, state.area, ms, collector, state.lightCoords);
+		if (state.frame != null)
+			SheetRenderer.submitFrame(state.frame, state.area, ms, collector, state.frameLight);
 	}
 
 	/** Pictures can be a lot larger than their block, so you can still see them after that is out of sight. */

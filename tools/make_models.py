@@ -33,8 +33,8 @@ class Texture:
     def dot(self, x, y, color):
         self.image.putpixel((x, y), tuple(bytes.fromhex(color[1:])) + (255,))
 
-    def save(self, name):
-        path = Path(ASSETS.format("all")) / "textures/block" / f"{name}.png"
+    def save(self, name, folder="block"):
+        path = Path(ASSETS.format("all")) / "textures" / folder / f"{name}.png"
         path.parent.mkdir(parents=True, exist_ok=True)
         self.image.save(path)
 
@@ -109,6 +109,16 @@ def white():
         for x in range(16):
             t.dot(x, y, ("#ffffff", "#ececec", "#dcdcdc", "#cccccc")[x % 4])
     t.save("harmonograph/ink")
+
+
+def frame(name, seed, colors):
+    """The bars around a drawing. FrameShape.java says what each row is for. The top half is for the bars in the light."""
+    t = Texture(seed)
+    for top, rows in ((0, (4, 3, 2, 1, 0)), (8, (2, 2, 1, 0, 3))):
+        for row, color in enumerate(rows):
+            # A few spots are a bit darker, or it would look like plastic.
+            t.fill(0, top + row, 16, top + row + 1, *[colors[color]] * 4, colors[max(0, color - 1)])
+    t.save(name, "entity/frame")
 
 
 # Models
@@ -236,6 +246,8 @@ def rod_for_item(start, length):
 if __name__ == "__main__":
     for texture in (table_top, table_side, disc, metal, paper, white):
         texture()
+    frame("wood", 7, WOOD)
+    frame("brass", 8, BRASS)
 
     model("block/harmonograph/block", table)
     model("block/harmonograph/pen", pen, "metal")

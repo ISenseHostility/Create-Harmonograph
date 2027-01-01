@@ -33,6 +33,8 @@ import dev.createharmonograph.harmonograph.HarmonographInfo;
 import dev.createharmonograph.picture.DrawingBlock;
 import dev.createharmonograph.picture.DrawingBlockEntity;
 import dev.createharmonograph.picture.DrawingItem;
+import dev.createharmonograph.picture.Frame;
+import dev.createharmonograph.picture.FrameItems;
 import dev.createharmonograph.version.VersionDifferences;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
@@ -571,6 +573,48 @@ public class HarmonographTests {
 		helper.succeed();
 	}
 
+	/** Like ladders and torches, drawings go along with the block they hang on, without super glue. */
+	@GameTest(structure = EMPTY_ROOM, maxTicks = 300)
+	public void contraptionsTakeDrawingsAlong(GameTestHelper helper) {
+		BlockPos wall = TABLE.above();
+		helper.setBlock(TABLE, AllBlocks.MECHANICAL_BEARING.defaultBlockState()
+			.setValue(BlockStateProperties.FACING, Direction.UP));
+		helper.setBlock(wall, Blocks.STONE);
+		Player player = makePlayer(helper);
+		List<Direction> sides = List.of(Direction.UP, Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST);
+		for (Direction side : sides) {
+			helper.placeAt(player, hold(player, DrawingItem.example()), wall, side);
+			DrawingBlockEntity picture = blockEntity(helper, wall.relative(side), DrawingBlockEntity.class);
+			picture.setSize(3);
+			picture.setGlowing(true);
+			picture.setFrame(Frame.BRASS);
+		}
+		placeMotor(helper, TABLE.below(), Direction.UP, 32);
+		helper.startSequence()
+			.thenWaitUntil(() -> helper.assertBlockPresent(Blocks.AIR, wall))
+			.thenExecuteAfter(5, () -> {
+				for (Direction side : sides)
+					helper.assertBlockPresent(Blocks.AIR, wall.relative(side));
+				helper.assertItemEntityCountIs(ModContent.DRAWING_ITEM.get(), wall, 4, 0);
+				blockEntity(helper, TABLE.below(), CreativeMotorBlockEntity.class).generatedSpeed.setValue(0);
+			})
+			// It stops, and puts everything back in another direction.
+			.thenWaitUntil(() -> helper.assertBlockPresent(Blocks.STONE, wall))
+			.thenExecuteAfter(2, () -> {
+				helper.assertItemEntityCountIs(ModContent.DRAWING_ITEM.get(), wall, 4, 0);
+				for (Direction side : sides) {
+					BlockPos pos = wall.relative(side);
+					helper.assertBlockProperty(pos, DrawingBlock.FACING, side);
+					DrawingBlockEntity picture = blockEntity(helper, pos, DrawingBlockEntity.class);
+					assertEquals(picture.getDrawing(), DrawingItem.getDrawing(DrawingItem.example()), "drawing at " + side);
+					assertEquals(picture.getSize(), 3, "size at " + side);
+					assertEquals(picture.isGlowing(), true, "glowing at " + side);
+					assertEquals(picture.getFrame(), Frame.BRASS, "frame at " + side);
+				}
+			})
+			.thenSucceed();
+	}
+
 	@GameTest(structure = EMPTY_ROOM, maxTicks = 100)
 	public void turnsWithAStructure(GameTestHelper helper) {
 		for (Direction side : List.of(Direction.WEST, Direction.NORTH))
@@ -728,6 +772,71 @@ public class HarmonographTests {
 		DrawingBlockEntity copied = blockEntity(helper, copy, DrawingBlockEntity.class);
 		assertEquals(copied.isGlowing(), true, "glowing from a schematic");
 		assertEquals(copied.getDrawing(), picture.getDrawing(), "drawing from a schematic");
+		helper.succeed();
+	}
+
+	@GameTest(structure = EMPTY_ROOM, maxTicks = 100)
+	public void framesGoAroundADrawing(GameTestHelper helper) {
+		helper.setBlock(TABLE, Blocks.STONE);
+		BlockPos pos = TABLE.north();
+		Player player = makePlayer(helper);
+		helper.placeAt(player, hold(player, DrawingItem.example()), TABLE, Direction.NORTH);
+		DrawingBlockEntity picture = blockEntity(helper, pos, DrawingBlockEntity.class);
+		Drawing drawing = picture.getDrawing();
+		assertEquals(picture.getFrame(), null, "frame of a new drawing");
+
+		ItemStack sticks = hold(player, new ItemStack(Items.STICK, 3));
+		use(helper, player, pos, Direction.NORTH);
+		use(helper, player, pos, Direction.NORTH);
+		assertEquals(sticks.getCount(), 2, "sticks left after using them twice");
+		assertEquals(picture.getFrame(), Frame.WOOD, "frame after using a stick");
+
+		ItemStack brass = hold(player, new ItemStack(FrameItems.of(Frame.BRASS), 2));
+		use(helper, player, pos, Direction.NORTH);
+		assertEquals(brass.getCount(), 1, "brass sheets left");
+		assertEquals(picture.getFrame(), Frame.BRASS, "frame after using a brass sheet");
+		assertEquals(player.getInventory()
+			.countItem(Items.STICK), 1, "sticks that came back");
+		assertEquals(picture.getDrawing(), drawing, "drawing in a frame");
+		DrawingBlockEntity loaded = (DrawingBlockEntity) saveAndLoad(picture);
+		assertEquals(loaded.getFrame(), Frame.BRASS, "frame after loading");
+		assertEquals(loaded.getDrawing(), drawing, "drawing after loading");
+
+		helper.setBlock(TABLE, Blocks.AIR);
+		helper.startSequence()
+			.thenExecuteAfter(2, () -> {
+				assertDropped(helper, drawing, pos);
+				helper.assertItemEntityCountIs(FrameItems.of(Frame.BRASS), pos, 3, 1);
+				helper.assertItemEntityCountIs(Items.STICK, pos, 3, 0);
+			})
+			.thenSucceed();
+	}
+
+	/** Nobody gets a frame for free. */
+	@GameTest(structure = EMPTY_ROOM, maxTicks = 100)
+	public void schematicsNeedTheFrame(GameTestHelper helper) {
+		helper.setBlock(TABLE, Blocks.STONE);
+		Player player = makePlayer(helper);
+		helper.placeAt(player, hold(player, DrawingItem.example()), TABLE, Direction.NORTH);
+		DrawingBlockEntity picture = blockEntity(helper, TABLE.north(), DrawingBlockEntity.class);
+		picture.setGlowing(true);
+		for (Frame frame : Frame.values()) {
+			picture.setFrame(frame);
+			var needed = ItemRequirement.of(picture.getBlockState(), picture)
+				.getRequiredItems();
+			assertEquals(needed.size(), 3, "kinds of items for a drawing that glows in a frame");
+			assertEquals(needed.get(2).stack.getItem(), FrameItems.of(frame), "item for the frame");
+			assertEquals(needed.get(2).stack.getCount(), 1, "items for the frame");
+
+			BlockPos copy = TABLE.above(3)
+				.north();
+			helper.setBlock(copy, Blocks.AIR);
+			helper.setBlock(TABLE.above(3), Blocks.STONE);
+			BlockHelper.placeSchematicBlock(helper.getLevel(), picture.getBlockState(), helper.absolutePos(copy),
+				needed.get(0).stack,
+				BlockHelper.prepareBlockEntityData(helper.getLevel(), picture.getBlockState(), picture));
+			assertEquals(blockEntity(helper, copy, DrawingBlockEntity.class).getFrame(), frame, "frame from a schematic");
+		}
 		helper.succeed();
 	}
 

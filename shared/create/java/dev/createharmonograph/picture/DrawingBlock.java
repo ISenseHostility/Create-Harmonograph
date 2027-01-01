@@ -1,9 +1,12 @@
 package dev.createharmonograph.picture;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import org.jetbrains.annotations.Nullable;
 
+import com.simibubi.create.api.contraption.BlockMovementChecks;
+import com.simibubi.create.api.contraption.BlockMovementChecks.CheckResult;
 import com.simibubi.create.api.schematic.requirement.SpecialBlockItemRequirement;
 import com.simibubi.create.content.equipment.wrench.IWrenchable;
 import com.simibubi.create.content.schematics.requirement.ItemRequirement;
@@ -67,6 +70,14 @@ public class DrawingBlock extends VersionedBlock implements IBE<DrawingBlockEnti
 			.pushReaction(PushReaction.DESTROY);
 	}
 
+	/** Tells Create that contraptions take a drawing along with the block it hangs on, like they do with ladders and torches. */
+	public static void registerMovement() {
+		BlockMovementChecks.registerAttachedCheck((state, level, pos, direction) -> state.is(ModContent.DRAWING.get())
+			? CheckResult.of(direction == state.getValue(FACING)
+				.getOpposite())
+			: CheckResult.PASS);
+	}
+
 	@Override
 	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
 		super.createBlockStateDefinition(builder.add(FACING));
@@ -119,9 +130,13 @@ public class DrawingBlock extends VersionedBlock implements IBE<DrawingBlockEnti
 	/** The item has to remember what is on the paper, which a loot table can't do in the same way in every version. */
 	@Override
 	public List<ItemStack> getDrops(BlockState state, LootParams.Builder params) {
-		return params.getOptionalParameter(LootContextParams.BLOCK_ENTITY) instanceof DrawingBlockEntity picture
-			? List.of(DrawingItem.withDrawing(picture.getDrawing()))
-			: List.of();
+		List<ItemStack> drops = new ArrayList<>();
+		if (params.getOptionalParameter(LootContextParams.BLOCK_ENTITY) instanceof DrawingBlockEntity picture) {
+			drops.add(DrawingItem.withDrawing(picture.getDrawing()));
+			if (picture.getFrame() != null)
+				drops.add(new ItemStack(FrameItems.of(picture.getFrame())));
+		}
+		return drops;
 	}
 
 	@Override
@@ -146,14 +161,19 @@ public class DrawingBlock extends VersionedBlock implements IBE<DrawingBlockEnti
 		return InteractionResult.PASS;
 	}
 
-	/** A Schematicannon needs this very drawing, and new glow ink. Any other drawing would lose what is on it. */
+	/** A Schematicannon needs this very drawing, and new glow ink and a new frame. Any other drawing would lose what is on it. */
 	@Override
 	public ItemRequirement getRequiredItems(BlockState state, @Nullable BlockEntity blockEntity) {
-		Drawing drawing = blockEntity instanceof DrawingBlockEntity picture ? picture.getDrawing() : Drawing.BLANK;
-		boolean isGlowing = blockEntity instanceof DrawingBlockEntity picture && picture.isGlowing();
-		ItemRequirement paper = new ItemRequirement(new ItemRequirement.StrictNbtStackRequirement(
+		DrawingBlockEntity picture = blockEntity instanceof DrawingBlockEntity entity ? entity : null;
+		Drawing drawing = picture == null ? Drawing.BLANK : picture.getDrawing();
+		ItemRequirement needed = new ItemRequirement(new ItemRequirement.StrictNbtStackRequirement(
 			DrawingItem.withDrawing(drawing), ItemRequirement.ItemUseType.CONSUME));
-		return isGlowing ? paper.union(new ItemRequirement(ItemRequirement.ItemUseType.CONSUME, Items.GLOW_INK_SAC)) : paper;
+		if (picture != null && picture.isGlowing())
+			needed = needed.union(new ItemRequirement(ItemRequirement.ItemUseType.CONSUME, Items.GLOW_INK_SAC));
+		if (picture != null && picture.getFrame() != null)
+			needed = needed.union(new ItemRequirement(ItemRequirement.ItemUseType.CONSUME,
+				FrameItems.of(picture.getFrame())));
+		return needed;
 	}
 
 	// Shape

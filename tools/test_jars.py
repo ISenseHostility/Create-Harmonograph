@@ -549,6 +549,35 @@ def check_display_link(server, minecraft):
         server.until(f"the sign says {text}", says(text))
 
 
+def check_contraption(server):
+    """A bearing that turns a block with a drawing on it, without super glue. The drawing has to go along."""
+    x, y, z = 160, Y, 0
+    wall, picture, motor = (x, y + 1, z), (x, y + 1, z - 1), (x, y - 1, z)
+    lines = [stroke(3, -4, 16, 9, "cyan")]
+    near = f"x={x},y={y},z={z},distance=..5"
+    set_block(server, (x, y, z), "create:mechanical_bearing[facing=up]")
+    set_block(server, wall, "minecraft:stone")
+    set_block(server, picture, f'{MOD}:drawing[facing=north]{{ScrollValue:2,Frame:"wood",Drawing:{snbt(lines)}}}')
+    set_block(server, motor, "create:creative_motor[facing=up]{ScrollValue:32}")
+
+    def at(pos, block):
+        return server.matches(f"block {pos[0]} {pos[1]} {pos[2]} {block}")
+
+    def dropped():
+        return server.matches(f"entity @e[type=minecraft:item,{near}]")
+
+    server.until("the bearing turns", lambda: at(wall, "minecraft:air"))
+    if not at(picture, "minecraft:air") or dropped():
+        raise Failed("The contraption left the drawing behind")
+    server.ask(f"setblock {motor[0]} {motor[1]} {motor[2]} minecraft:air", "Changed the block")
+    server.until("the bearing stops", lambda: at(wall, "minecraft:stone"))
+    found = [data for dx, dz in ((0, -1), (1, 0), (0, 1), (-1, 0)) if (data := server.data((x + dx, y + 1, z + dz)))]
+    if len(found) != 1 or dropped():
+        raise Failed(f"Expected the drawing at one side of the block, but found {len(found)}")
+    for key, value in {"ScrollValue": 2.0, "Frame": "wood", "Drawing": lines}.items():
+        expect(found[0].get(key), value, f"{key} of the drawing that turned")
+
+
 FIRST = stroke(-2, 1, 12, 7, "red")
 SECOND = stroke(-2, 1, 12, 7, "blue")
 
@@ -575,9 +604,19 @@ def run(combination, old_jar, new_jar, report):
         for x, y, z in pictures[::2]:
             server.ask(f"data merge block {x} {y} {z} {{Glowing:1b}}", r"Modified block data")
             kept[x, y, z]["Glowing"] = 1.0
+        # The same goes for frames.
+        for number, (x, y, z) in enumerate(pictures):
+            expect(server.data((x, y, z), "Frame"), None, f"Frame of the old drawing at {(x, y, z)}")
+            if number % 3:
+                frame = ("wood", "brass")[number % 3 - 1]
+                server.ask(f'data merge block {x} {y} {z} {{Frame:"{frame}"}}', r"Modified block data")
+                kept[x, y, z]["Frame"] = frame
         for pos, saved in kept.items():
             check_kept(server, pos, saved)
-        report("made drawings glow")
+        report("made drawings glow and gave them frames")
+
+        check_contraption(server)
+        report("took a drawing along on a contraption")
 
         check_display_link(server, combination.minecraft)
         report("told a Display Link the progress, the speed ratio and the pattern")
