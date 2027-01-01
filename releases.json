@@ -31,7 +31,8 @@
     "status": "publishing",
     "commit": "022fb04",
     "files": {
-      "forge-1.20.1": 10787497
+      "forge-1.20.1": 10787497,
+      "fabric-1.20.1": 10787498
     }
   }
 }
