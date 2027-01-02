@@ -48,6 +48,13 @@ public final class HarmonographInfo {
 			.withStyle(ChatFormatting.GRAY));
 		add(tooltip, 1, Component.translatable(KEY + "pattern", pattern.withStyle(ChatFormatting.AQUA))
 			.withStyle(ChatFormatting.GRAY));
+		long weights = arms.stream()
+			.filter(DrawingArmBlockEntity::isWeighted)
+			.count();
+		if (weights > 0)
+			add(tooltip, 1, Component.translatable(KEY + "weights", Component.literal(weights + "")
+				.withStyle(ChatFormatting.AQUA))
+				.withStyle(ChatFormatting.GRAY));
 		return true;
 	}
 

@@ -422,13 +422,15 @@ def set_block(server, pos, block):
     server.ask(f"setblock {x} {y} {z} {block}", rf"Changed the block at {x}, {y}, {z}")
 
 
-def build_machine(server, x, west, east, reach_west=16, reach_east=16):
+def build_machine(server, x, west, east, reach_west=16, reach_east=16, weight_west=False):
     """A table with arms at the west and the east, a creative motor below each, and a comparator at the south."""
     table = (x, Y, 0)
     set_block(server, table, f"{MOD}:harmonograph")
     for side, facing, rpm, reach in ((-1, "east", west, reach_west), (1, "west", east, reach_east)):
         set_block(server, (x + side, Y - 1, 0), f"create:creative_motor[facing=up]{{ScrollValue:{rpm}}}")
-        set_block(server, (x + side, Y, 0), f"{MOD}:drawing_arm[facing={facing}]{{ScrollValue:{reach}}}")
+        # The last release may not know about weights yet.
+        weight = ",weighted=true" if weight_west and side == -1 else ""
+        set_block(server, (x + side, Y, 0), f"{MOD}:drawing_arm[facing={facing}{weight}]{{ScrollValue:{reach}}}")
     for z in (1, 2):
         set_block(server, (x, Y - 1, z), "minecraft:stone")
     set_block(server, (x, Y, 1), "minecraft:comparator[facing=north]")
@@ -578,6 +580,13 @@ def check_contraption(server):
         expect(found[0].get(key), value, f"{key} of the drawing that turned")
 
 
+def check_old_arms(server):
+    """Nobody put a weight on the arms of an older world, and they have to be able to get one."""
+    for x in (59, 61, 79, 81):
+        if not server.matches(f"block {x} {Y} 0 {MOD}:drawing_arm[weighted=false]"):
+            raise Failed(f"The old arm at {x} {Y} 0 is not an arm without a weight")
+
+
 FIRST = stroke(-2, 1, 12, 7, "red")
 SECOND = stroke(-2, 1, 12, 7, "blue")
 
@@ -595,6 +604,7 @@ def run(combination, old_jar, new_jar, report):
         server = combination.start(new_jar, "2-new")
         for pos, saved in kept.items():
             check_kept(server, pos, saved)
+        check_old_arms(server)
         report("kept the tables, arms and drawings of the last release")
 
         # Drawings only glow after someone used glow ink. That has to survive the restart too.
@@ -626,6 +636,8 @@ def run(combination, old_jar, new_jar, report):
 
         table = build_machine(server, 5, 128, -256, 7, 12)
         slow = build_machine(server, 100, 16, -32, 7, 12)
+        weighted = build_machine(server, 40, 64, -128, 7, 12, weight_west=True)
+        fill(server, weighted, "green", paper=True)
         fill(server, slow, "red", paper=True)
         fill(server, table, "red", paper=True)
         server.until("the line closes", lambda: is_done(server, table))
@@ -641,6 +653,9 @@ def run(combination, old_jar, new_jar, report):
         if is_done(server, slow):
             raise Failed("The slow table was done before the restart, so that can't be tested")
         server.until("the slow table is on its way", lambda: (server.data(slow, "Progress") or 0) > 5)
+        server.until("the table with a weight is on its way", lambda: (server.data(weighted, "Progress") or 0) > 5)
+        if is_done(server, weighted):
+            raise Failed("The table with a weight was done before the restart, so that can't be tested")
         server.stop()
         check_log(server)
 
@@ -651,6 +666,11 @@ def run(combination, old_jar, new_jar, report):
             server.until("the unfinished line closes", lambda: is_done(server, unfinished))
             expect(server.data(unfinished, "Sheet"), [stroke(-2, 1, 12, 7, color)], "the drawing after a restart")
         report("went on with unfinished lines after a restart")
+        server.until("the line with a weight is done", lambda: is_done(server, weighted))
+        expect(server.data(weighted, "Sheet"), [stroke(-2, 1, 12, 7, "green", 1024, weight_b=1)],
+               "the drawing with a weight after a restart")
+        server.until("the comparator gives 15", lambda: signal(server, weighted, 15), 30)
+        report("drew a line that spirals inwards, also after a restart")
         server.stop()
         check_log(server)
         report("has nothing to complain about in its log")

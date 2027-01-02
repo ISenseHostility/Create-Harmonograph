@@ -284,6 +284,12 @@ final class Game {
 		pause(300);
 	}
 
+	/** A short press on the right mouse button, which also goes past everything that Create does with it. */
+	void useWhatIsAhead() {
+		onClient(() -> invoke(method(Minecraft.class, "startUseItem"), mc));
+		pause(500);
+	}
+
 	/** Holds the right mouse button on the panel in the middle of the screen, moves the mouse, and lets go. */
 	void useValuePanel(String picture, int pixels) {
 		mc.execute(() -> mc.options.keyUse.setDown(true));

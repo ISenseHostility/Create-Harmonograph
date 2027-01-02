@@ -201,6 +201,15 @@ pen = [
 pen_ink = [box((-0.65, 16.4, -0.65), (0.65, 18.4, 0.65), {"side": ("ink", 0, 0, 4, 4)})]
 pin = [box((-0.6, 11.5, -0.6), (0.6, 16, 0.6), {"side": ("metal", 0, 0, 4, 8), "up": ("metal", 0, 0, 1, 1)})]
 
+# An iron ingot that someone put on top of the pin. Two boxes make it look round, and one of them is a bit lower.
+weight = [
+    box((-2, 16, -1.3), (2, 18, 1.3), {"side": ("metal", 1, 0, 4, 2), "up": ("metal", 1, 0, 2, 1),
+                                       "down": ("metal", 3, 0, 4, 1)}),
+    box((-1.3, 16.02, -2), (1.3, 17.98, 2), {"side": ("metal", 1, 0, 4, 2), "up": ("metal", 1, 0, 2, 1),
+                                             "down": ("metal", 3, 0, 4, 1)}),
+    box((-0.6, 18, -0.6), (0.6, 18.6, 0.6), {"side": ("disc", 0, 14, 2, 15), "up": ("disc", 4, 4, 6, 6)}),
+]
+
 # One block long, so that the renderer can stretch it to the length it needs.
 ROD_BOTTOM, ROD_TOP = 14.6, 15.2
 rod = [box((-0.4, ROD_BOTTOM, 0), (0.4, ROD_TOP, 16),
@@ -255,6 +264,7 @@ if __name__ == "__main__":
     model("block/drawing_arm/block", base + axle)
     model("block/drawing_arm/disc", plate, "disc")
     model("block/drawing_arm/pin", pin, "metal")
+    model("block/drawing_arm/weight", weight, "metal")
     model("block/drawing_arm/rod", rod, "metal")
     write("models/block/drawing", {"textures": {"particle": "create_harmonograph:block/drawing/paper"}})
 

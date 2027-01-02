@@ -5,10 +5,12 @@ import com.zurrtum.create.client.foundation.blockEntity.behaviour.CenteredSideVa
 import com.zurrtum.create.client.foundation.blockEntity.behaviour.scrollValue.ScrollValueBehaviour;
 import com.zurrtum.create.foundation.blockEntity.behaviour.scrollValue.ServerScrollValueBehaviour;
 
+import dev.createharmonograph.arm.DrawingArmBlock;
 import dev.createharmonograph.arm.DrawingArmBlockEntity;
 import dev.createharmonograph.picture.DrawingBlock;
 import dev.createharmonograph.picture.DrawingBlockEntity;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 
 /** The places on blocks where you can change a number. */
@@ -18,7 +20,12 @@ final class ValuePanels {
 
 	static BlockEntityBehaviour<?> reach(DrawingArmBlockEntity arm) {
 		return new ScrollValueBehaviour<>(Component.translatable("create_harmonograph.reach"), arm,
-			new CenteredSideValueBoxTransform(DrawingArmBlockEntity::hasReachPanel));
+			new CenteredSideValueBoxTransform(DrawingArmBlockEntity::hasReachPanel)) {
+			@Override
+			public boolean bypassesInput(ItemStack held) {
+				return held.is(DrawingArmBlock.WEIGHT);
+			}
+		};
 	}
 
 	static BlockEntityBehaviour<?> size(DrawingBlockEntity picture) {

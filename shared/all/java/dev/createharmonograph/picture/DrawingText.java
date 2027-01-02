@@ -27,13 +27,18 @@ public final class DrawingText {
 		for (Stroke stroke : strokes.subList(0, shown))
 			lines.add(Component.literal("\u25cf ")
 				.withStyle(style -> style.withColor(Canvas.inkColor(stroke.color())))
-				.append(Component.translatable("create_harmonograph.line", ratio(stroke.ratio()),
+				.append(Component.translatable("create_harmonograph.line" + weights(stroke), ratio(stroke.ratio()),
 					pattern(stroke.ratio(), stroke.reachA(), stroke.reachB()))
 					.withStyle(ChatFormatting.GRAY)));
 		if (shown < strokes.size())
 			lines.add(Component.translatable("create_harmonograph.more_lines", strokes.size() - shown)
 				.withStyle(ChatFormatting.DARK_GRAY));
 		return lines;
+	}
+
+	/** The end of the text's name, for lines that an arm with a weight drew. */
+	private static String weights(Stroke stroke) {
+		return !stroke.isWeighted() ? "" : stroke.weightA() && stroke.weightB() ? "_with_two_weights" : "_with_one_weight";
 	}
 
 	/** For example "1 : -2". Turning both arms around draws the same thing, so the first number is never negative. */

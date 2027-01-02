@@ -144,7 +144,8 @@ public class HarmonographBlockEntity extends VersionedBlockEntity implements IHa
 			return;
 		}
 		if (line.ratio()
-			.equals(ratio) && line.reachA() == armA.getReach() && line.reachB() == armB.getReach())
+			.equals(ratio) && line.reachA() == armA.getReach() && line.reachB() == armB.getReach()
+			&& line.weightA() == armA.isWeighted() && line.weightB() == armB.isWeighted())
 			return;
 
 		// Someone changed the machine while it was drawing. The pen goes on from where it is.
@@ -160,7 +161,8 @@ public class HarmonographBlockEntity extends VersionedBlockEntity implements IHa
 
 	private void startLine(Ratio ratio, DrawingArmBlockEntity armA, DrawingArmBlockEntity armB, float angleA,
 		float angleB) {
-		line = new Stroke(ratio, armA.getReach(), armB.getReach(), angleA, angleB, ink, 0);
+		line = new Stroke(ratio, armA.getReach(), armB.getReach(), angleA, angleB, ink, 0,
+			armA.isWeighted(), armB.isWeighted());
 		progress = previousProgress = 0;
 		sync();
 	}
@@ -223,6 +225,14 @@ public class HarmonographBlockEntity extends VersionedBlockEntity implements IHa
 		return arm == 0 ? line.angleA(step) : line.angleB(step);
 	}
 
+	/** How much of its reach an arm still has. This only gets less than 1 while an arm with a weight draws. */
+	public float getArmSwing(int arm, float partialTicks) {
+		if (line == null)
+			return 1;
+		float step = Mth.lerp(partialTicks, previousProgress, progress);
+		return (float) (arm == 0 ? line.swingA(step) : line.swingB(step));
+	}
+
 	/** From 0 to 1. */
 	public float getProgress() {
 		return line == null ? 0 : progress / line.total();
@@ -274,6 +284,9 @@ public class HarmonographBlockEntity extends VersionedBlockEntity implements IHa
 			return InteractionResult.SUCCESS;
 		if (isDrawing())
 			return refuse(player, "create_harmonograph.still_drawing");
+		// The pen would start right away, and waste its ink.
+		if (ink != null && drawing.isFull())
+			return refuse(player, "create_harmonograph.sheet_is_full");
 		ItemStack previous = takeSheet();
 		useUp(player, held);
 		setSheet(drawing);

@@ -52,6 +52,11 @@ public class DrawingArmBlockEntity extends KineticBlockEntity {
 		return Math.max(1, reach.getValue());
 	}
 
+	/** An arm with a weight swings less and less far. */
+	public boolean isWeighted() {
+		return getBlockState().getValue(DrawingArmBlock.WEIGHTED);
+	}
+
 	public void setReach(int value) {
 		reach.setValue(value);
 	}

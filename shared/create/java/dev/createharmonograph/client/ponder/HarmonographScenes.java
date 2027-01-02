@@ -132,6 +132,19 @@ class HarmonographScenes {
 		stage.useDye(DyeColor.ORANGE);
 		stage.say(80, "With more dye, it draws the next line on the same paper", stage.belowPaper);
 		scene.idle(95);
+
+		stage.takePaper();
+		stage.setReach(stage.westArm, 16);
+		scene.idle(25);
+		stage.useWeight(stage.westArm);
+		scene.idle(15);
+		stage.useWeight(stage.eastArm);
+		scene.idle(15);
+		stage.say(100, "An iron ingot on an arm is a weight. It makes the arm swing less and less far, so the line spirals inwards",
+			stage.belowPaper);
+		stage.useNewPaper();
+		stage.useDye(DyeColor.BLUE);
+		scene.idle(330);
 		scene.markAsFinished();
 	}
 

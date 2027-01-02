@@ -56,6 +56,7 @@ public final class ClientTest {
 			useFrames();
 			useGlowInk();
 			rideAContraption();
+			useWeights();
 			useADisplayLink();
 			lookAtTheItems();
 			ponder();
@@ -364,6 +365,65 @@ public final class ClientTest {
 		game.screenshot("glow-at-noon");
 	}
 
+	// Weights
+
+	private static final BlockPos WEIGHT_TABLE = new BlockPos(32, FLOOR + 1, 0);
+
+	/** Both arms get a weight by hand, and lose it again. */
+	private void useWeights() {
+		machine(WEIGHT_TABLE, 64, -128, Direction.WEST, Direction.EAST);
+		double x = WEIGHT_TABLE.getX() + 0.5;
+		BlockPos west = WEIGHT_TABLE.west();
+		BlockPos east = WEIGHT_TABLE.east();
+		game.look(x, FLOOR + 3.4, -1.6, x, FLOOR + 1.8, 0.5);
+		game.hold("minecraft:iron_ingot");
+		for (BlockPos arm : List.of(west, east)) {
+			game.use(arm, Direction.UP);
+			game.check("the player sees a weight on the arm", () -> game.onClient(() -> game
+				.clientBlockEntity(arm, DrawingArmBlockEntity.class)
+				.isWeighted()));
+		}
+		game.hold("minecraft:paper");
+		game.use(WEIGHT_TABLE, Direction.UP);
+		game.hold("minecraft:blue_dye");
+		game.use(WEIGHT_TABLE, Direction.UP);
+		game.hold("minecraft:air");
+		game.screenshot("weights-start");
+		game.command("item replace entity @a armor.head with create:goggles");
+		game.look(x, FLOOR + 3, -1.5, x, FLOOR + 1.75, 0.5);
+		game.screenshot("weights-goggles");
+		game.command("item replace entity @a armor.head with minecraft:air");
+		game.waitFor("the line with weights is halfway", 120, () -> game.onServer(() -> serverTable(WEIGHT_TABLE)
+			.getProgress() > 0.5f));
+		game.check("the player sees the arms swing less far", () -> game.onClient(() -> clientTable(WEIGHT_TABLE)
+			.getArmSwing(0, 1) < 0.65f));
+		game.look(x, FLOOR + 4.5, 0.2, x, FLOOR + 1.8, 0.5);
+		game.screenshot("weights-above");
+		game.look(x + 1.3, FLOOR + 2.9, -2, x, FLOOR + 1.6, 0.5);
+		game.screenshot("weights-side");
+		game.waitFor("the line with weights is done", 180, () -> game.onServer(() -> serverTable(WEIGHT_TABLE)
+			.getComparatorOutput() == 15));
+		Drawing expected = Drawing.of(Stroke.complete(-2, 1, 16, 16, DyeColor.BLUE)
+			.withWeights(true, true));
+		game.check("weights make a line that spirals inwards", () -> game.onClient(() -> expected.equals(clientTable(
+			WEIGHT_TABLE).getSheet())));
+		game.look(x, FLOOR + 4.5, 0.2, x, FLOOR + 1.8, 0.5);
+		game.screenshot("weights-finished");
+
+		game.use(west, Direction.UP);
+		game.check("an empty hand takes the weight off", () -> game.onClient(() -> !game
+			.clientBlockEntity(west, DrawingArmBlockEntity.class)
+			.isWeighted()));
+		// With an ingot in the hand, a click on the value panel is for the weight.
+		game.hold("minecraft:iron_ingot");
+		game.look(west.getX() - 1.5, FLOOR + 1.9, 0.5, west.getX() + 0.06, FLOOR + 1.5, 0.5);
+		game.useWhatIsAhead();
+		game.check("an ingot goes on through the value panel", () -> game.onClient(() -> game
+			.clientBlockEntity(west, DrawingArmBlockEntity.class)
+			.isWeighted() && game.screen() == null));
+		game.hold("minecraft:air");
+	}
+
 	// Display Links
 
 	/** Like a player does it: click the display first, then the table, and then choose what to show. */
@@ -414,17 +474,20 @@ public final class ClientTest {
 			inventory.setItem(1, new ItemStack(ModContent.HARMONOGRAPH_ITEM.get()));
 			inventory.setItem(2, new ItemStack(ModContent.DRAWING_ARM_ITEM.get(), 2));
 			inventory.setItem(3, DrawingItem.example());
+			inventory.setItem(4, DrawingItem.withDrawing(Drawing.of(Stroke.complete(3, -4, 16, 16, DyeColor.BLUE)
+				.withWeights(true, false), Stroke.complete(1, 2, 16, 16, DyeColor.RED)
+					.withWeights(true, true))));
 			return null;
 		});
 		game.waitFor("the items arrive", 30, () -> game.onClient(() -> !game.player()
 			.getInventory()
-			.getItem(3)
+			.getItem(4)
 			.isEmpty()));
 		game.onClient(() -> {
 			game.setScreen(new InventoryScreen(game.player()));
 			return null;
 		});
-		for (int i = 1; i <= 3; i++) {
+		for (int i = 1; i <= 4; i++) {
 			// 36 is the first slot of the hotbar.
 			game.hoverSlot(36 + i);
 			game.screenshot("inventory-" + i);

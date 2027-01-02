@@ -1,5 +1,6 @@
 package dev.createharmonograph.client;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import org.jspecify.annotations.Nullable;
@@ -46,7 +47,7 @@ public class DrawingArmRenderer implements BlockEntityRenderer<DrawingArmBlockEn
 		int light = state.lightCoords;
 		BlockState block = arm.getBlockState();
 		ArmPosition position = ArmPosition.of(arm, partialTicks);
-		state.parts = List.of(
+		List<SuperByteBufferRenderState> parts = new ArrayList<>(List.of(
 			CachedBuffers.partialFacing(AllPartialModels.SHAFT_HALF, block, Direction.DOWN)
 				.cardinalLighting(level)
 				.rotateCentered(KineticBlockEntityRenderer.getAngleForBe(arm, arm.getBlockPos(), Axis.Y), Direction.UP)
@@ -69,7 +70,14 @@ public class DrawingArmRenderer implements BlockEntityRenderer<DrawingArmBlockEn
 				.rotateY(position.rodAngle())
 				.scale(1, 1, position.rodLength())
 				.light(light)
+				.extractRenderState()));
+		if (arm.isWeighted())
+			parts.add(CachedBuffers.partial(MachineParts.WEIGHT, block)
+				.cardinalLighting(level)
+				.translate(position.pinX(), 0, position.pinZ())
+				.light(light)
 				.extractRenderState());
+		state.parts = parts;
 	}
 
 	@Override

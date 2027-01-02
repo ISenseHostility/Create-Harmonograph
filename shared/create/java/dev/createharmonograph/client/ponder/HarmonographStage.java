@@ -2,6 +2,7 @@ package dev.createharmonograph.client.ponder;
 
 import com.simibubi.create.foundation.ponder.CreateSceneBuilder;
 
+import dev.createharmonograph.arm.DrawingArmBlock;
 import dev.createharmonograph.arm.DrawingArmBlockEntity;
 import dev.createharmonograph.drawing.Drawing;
 import dev.createharmonograph.harmonograph.HarmonographBlockEntity;
@@ -77,6 +78,13 @@ class HarmonographStage {
 	void setReach(BlockPos arm, int reach) {
 		scene.world()
 			.modifyBlockEntity(arm, DrawingArmBlockEntity.class, entity -> entity.setReach(reach));
+	}
+
+	void useWeight(BlockPos arm) {
+		click(util.vector()
+			.topOf(arm), new ItemStack(DrawingArmBlock.WEIGHT));
+		scene.world()
+			.modifyBlock(arm, state -> state.setValue(DrawingArmBlock.WEIGHTED, true), false);
 	}
 
 	void useNewPaper() {

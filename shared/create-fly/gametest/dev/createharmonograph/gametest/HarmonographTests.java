@@ -44,6 +44,7 @@ import net.minecraft.core.Vec3i;
 import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
+import net.minecraft.nbt.NbtOps;
 import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.WorldlyContainer;
@@ -117,6 +118,35 @@ public class HarmonographTests {
 		for (int y = 0; y < Canvas.SIZE; y++)
 			for (int x = 0; x < Canvas.SIZE; x++)
 				assertEquals(slowly.getPixel(x, y), atOnce.getPixel(x, y), "pixel " + x + ", " + y);
+		helper.succeed();
+	}
+
+	@GameTest(structure = EMPTY_ROOM, maxTicks = 100)
+	public void weightsMakeALineSpiralInwards(GameTestHelper helper) {
+		Stroke plain = Stroke.complete(1, -2, 16, 8, DyeColor.BLACK);
+		for (int weights = 1; weights <= 3; weights++) {
+			Stroke line = plain.withWeights((weights & 1) != 0, (weights & 2) != 0);
+			assertEquals(line.total(), 8 * plain.total(), "steps of " + line);
+			assertClose(line.penY(0), plain.penY(0), "start of " + line);
+			assertClose(line.swingA(line.total()), line.weightA() ? 0.1 : 1, "swing of the first arm after " + line);
+			assertClose(line.swingB(line.total()), line.weightB() ? 0.1 : 1, "swing of the second arm after " + line);
+			assertClose(line.penY(line.total()), ((line.weightA() ? 0.1 : 1) + (line.weightB() ? 0.05 : 0.5)) / 2,
+				"end of " + line);
+			assertEquals(Stroke.CODEC.parse(NbtOps.INSTANCE, Stroke.CODEC.encodeStart(NbtOps.INSTANCE, line)
+				.result()
+				.orElseThrow())
+				.result()
+				.orElseThrow(), line, "line after saving and loading");
+		}
+		assertEquals(Stroke.complete(32, -31, 16, 16, DyeColor.BLACK)
+			.withWeights(true, true)
+			.total(), 2 * 32 * 64, "steps of the longest line");
+		// Lines without weights are saved like they were before there were any.
+		assertEquals(Stroke.CODEC.encodeStart(NbtOps.INSTANCE, plain)
+			.result()
+			.orElseThrow()
+			.toString()
+			.contains("weight"), false, "weights in a line without them");
 		helper.succeed();
 	}
 
@@ -284,6 +314,33 @@ public class HarmonographTests {
 			.thenSucceed();
 	}
 
+	@GameTest(structure = EMPTY_ROOM, maxTicks = 1000)
+	public void armsWithAWeightDrawASpiral(GameTestHelper helper) {
+		HarmonographBlockEntity table = buildMachine(helper, 128, -256);
+		helper.setBlock(WEST_ARM, helper.getBlockState(WEST_ARM)
+			.setValue(DrawingArmBlock.WEIGHTED, true));
+		load(table, DyeColor.RED);
+		// The arm at the east is the first one.
+		Stroke expected = Stroke.complete(-2, 1, 16, 16, DyeColor.RED)
+			.withWeights(false, true);
+		helper.startSequence()
+			.thenWaitUntil(() -> assertEquals(table.getProgress() > 0.5f, true, "drawing halfway"))
+			.thenExecute(() -> {
+				assertClose(table.getArmSwing(0, 1), 1, "swing of the arm without a weight");
+				assertEquals(table.getArmSwing(1, 1) < 0.6f, true, "swing of the arm with a weight gets less");
+				HarmonographBlockEntity loaded = (HarmonographBlockEntity) saveAndLoad(table);
+				assertEquals(loaded.getVisibleSheet(), table.getVisibleSheet(), "drawing after loading");
+				assertEquals(loaded.getProgress(), table.getProgress(), "progress after loading");
+			})
+			.thenWaitUntil(() -> assertEquals(table.getComparatorOutput(), 15, "comparator"))
+			.thenExecute(() -> {
+				assertEquals(table.getSheet(), Drawing.of(expected), "drawing");
+				assertEquals(table.getInk(), null, "ink after the line");
+				assertClose(table.getArmSwing(1, 1), 1, "swing after the line");
+			})
+			.thenSucceed();
+	}
+
 	// Putting things in and taking them out
 
 	@GameTest(structure = EMPTY_ROOM, maxTicks = 100)
@@ -395,6 +452,63 @@ public class HarmonographTests {
 				helper.assertItemEntityCountIs(VersionDifferences.dye(DyeColor.LIME)
 				.getItem(), TABLE, 3, 1);
 				assertDropped(helper, DrawingItem.getDrawing(DrawingItem.example()), TABLE);
+			})
+			.thenSucceed();
+	}
+
+	@GameTest(structure = EMPTY_ROOM, maxTicks = 100)
+	public void dyeIsNotWastedOnAFullSheet(GameTestHelper helper) {
+		HarmonographBlockEntity table = buildMachine(helper, 128, -256);
+		Drawing full = Drawing.BLANK;
+		for (int i = 0; i < Drawing.MAX_STROKES; i++)
+			full = full.with(Stroke.complete(1, -2, 1 + i % 16, 16, DyeColor.RED));
+		table.setInk(DyeColor.BLUE);
+		Player player = makePlayer(helper);
+		ItemStack drawing = hold(player, DrawingItem.withDrawing(full));
+		use(helper, player, TABLE);
+		assertEquals(drawing.getCount(), 1, "drawings left");
+		assertEquals(table.getSheet(), null, "sheet");
+		assertEquals(table.getInk(), DyeColor.BLUE, "ink");
+		helper.succeed();
+	}
+
+	@GameTest(structure = EMPTY_ROOM, maxTicks = 100)
+	public void anIronIngotIsAWeight(GameTestHelper helper) {
+		buildMachine(helper, 128, -256);
+		arm(helper, WEST_ARM).setReach(5);
+		Player player = makePlayer(helper);
+		helper.startSequence()
+			.thenExecuteAfter(5, () -> {
+				assertEquals(arm(helper, WEST_ARM).isWeighted(), false, "weight on a new arm");
+				ItemStack ingots = hold(player, new ItemStack(Items.IRON_INGOT, 3));
+				use(helper, player, WEST_ARM);
+				use(helper, player, WEST_ARM);
+				assertEquals(ingots.getCount(), 2, "ingots left after using them twice");
+				assertEquals(arm(helper, WEST_ARM).isWeighted(), true, "weight after using an ingot");
+			})
+			.thenExecuteAfter(5, () -> {
+				assertEquals(arm(helper, WEST_ARM).getSpeed(), 128f, "speed of an arm with a weight");
+				assertEquals(arm(helper, WEST_ARM).getReach(), 5, "reach of an arm with a weight");
+				hold(player, ItemStack.EMPTY);
+				use(helper, player, WEST_ARM);
+				assertEquals(arm(helper, WEST_ARM).isWeighted(), false, "weight after taking it off");
+				assertEquals(player.getMainHandItem()
+					.getItem(), Items.IRON_INGOT, "item that came off");
+				assertEquals(player.getMainHandItem()
+					.getCount(), 1, "ingots that came off");
+				hold(player, ItemStack.EMPTY);
+				use(helper, player, WEST_ARM);
+				assertEquals(player.getMainHandItem()
+					.isEmpty(), true, "empty hand without a weight");
+
+				hold(player, new ItemStack(Items.IRON_INGOT));
+				use(helper, player, WEST_ARM);
+				helper.getLevel()
+					.destroyBlock(helper.absolutePos(WEST_ARM), true);
+			})
+			.thenExecuteAfter(2, () -> {
+				helper.assertItemEntityCountIs(Items.IRON_INGOT, WEST_ARM, 2, 1);
+				helper.assertItemEntityCountIs(ModContent.DRAWING_ARM_ITEM.get(), WEST_ARM, 2, 1);
 			})
 			.thenSucceed();
 	}
@@ -681,6 +795,24 @@ public class HarmonographTests {
 			assertEquals(copied.getDrawing(), picture.getDrawing(), "drawing from a schematic");
 			assertEquals(copied.getSize(), 3, "size from a schematic");
 		}
+		helper.succeed();
+	}
+
+	@GameTest(structure = EMPTY_ROOM, maxTicks = 100)
+	public void schematicsNeedTheWeight(GameTestHelper helper) {
+		buildMachine(helper, 0, 0);
+		var plain = ItemRequirement.of(arm(helper, WEST_ARM).getBlockState(), arm(helper, WEST_ARM))
+			.getRequiredItems();
+		assertEquals(plain.size(), 1, "kinds of items for an arm");
+		assertEquals(plain.get(0).stack.getItem(), ModContent.DRAWING_ARM_ITEM.get(), "item for an arm");
+		helper.setBlock(WEST_ARM, helper.getBlockState(WEST_ARM)
+			.setValue(DrawingArmBlock.WEIGHTED, true));
+		var needed = ItemRequirement.of(arm(helper, WEST_ARM).getBlockState(), arm(helper, WEST_ARM))
+			.getRequiredItems();
+		assertEquals(needed.size(), 2, "kinds of items for an arm with a weight");
+		assertEquals(needed.get(0).stack.getItem(), ModContent.DRAWING_ARM_ITEM.get(), "first item");
+		assertEquals(needed.get(1).stack.getItem(), Items.IRON_INGOT, "second item");
+		assertEquals(needed.get(1).stack.getCount(), 1, "ingots");
 		helper.succeed();
 	}
 

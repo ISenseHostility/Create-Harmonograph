@@ -19,8 +19,9 @@ record ArmPosition(float discAngle, float pinX, float pinZ, float rodY, float ro
 		int number = harmonograph == null ? 0 : harmonograph.getArms()
 			.indexOf(arm);
 		float angle = harmonograph == null ? 0 : harmonograph.getArmAngle(number, partialTicks);
-		float pinX = 0.5f + (float) Stroke.offsetX(angle, arm.getReach()) * MachineParts.PIN_RANGE;
-		float pinZ = 0.5f + (float) Stroke.offsetY(angle, arm.getReach()) * MachineParts.PIN_RANGE;
+		float range = MachineParts.PIN_RANGE * (harmonograph == null ? 1 : harmonograph.getArmSwing(number, partialTicks));
+		float pinX = 0.5f + (float) Stroke.offsetX(angle, arm.getReach()) * range;
+		float pinZ = 0.5f + (float) Stroke.offsetY(angle, arm.getReach()) * range;
 
 		// Without a pen to hold, the rod just points at the table.
 		PenPosition pen = harmonograph == null ? null : PenPosition.of(harmonograph, partialTicks);

@@ -16,6 +16,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Direction.Axis;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
@@ -40,7 +41,12 @@ public class DrawingArmBlockEntity extends KineticBlockEntity {
 	public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
 		super.addBehaviours(behaviours);
 		reach = new ScrollValueBehaviour(Component.translatable("create_harmonograph.reach"), this,
-			new CenteredSideValueBoxTransform(DrawingArmBlockEntity::hasReachPanel));
+			new CenteredSideValueBoxTransform(DrawingArmBlockEntity::hasReachPanel)) {
+			@Override
+			public boolean bypassesInput(ItemStack held) {
+				return held.is(DrawingArmBlock.WEIGHT);
+			}
+		};
 		reach.between(1, Stroke.MAX_REACH);
 		reach.value = Stroke.MAX_REACH;
 		behaviours.add(reach);
@@ -57,6 +63,11 @@ public class DrawingArmBlockEntity extends KineticBlockEntity {
 		return Math.max(1, reach.getValue());
 	}
 
+	/** An arm with a weight swings less and less far. */
+	public boolean isWeighted() {
+		return getBlockState().getValue(DrawingArmBlock.WEIGHTED);
+	}
+
 	public void setReach(int value) {
 		reach.setValue(value);
 	}
@@ -71,7 +82,8 @@ public class DrawingArmBlockEntity extends KineticBlockEntity {
 
 	@Override
 	protected AABB createRenderBoundingBox() {
-		// The rod reaches over the table.
-		return new AABB(worldPosition).inflate(1, 0, 1);
+		// The rod reaches over the table, and a weight sticks out at the top.
+		return new AABB(worldPosition).inflate(1, 0, 1)
+			.expandTowards(0, 0.25, 0);
 	}
 }

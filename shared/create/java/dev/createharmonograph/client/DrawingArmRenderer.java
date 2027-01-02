@@ -38,6 +38,11 @@ public class DrawingArmRenderer extends SafeBlockEntityRenderer<DrawingArmBlockE
 			.translate(position.pinX(), 0, position.pinZ())
 			.light(light)
 			.renderInto(ms, solid);
+		if (arm.isWeighted())
+			CachedBuffers.partial(MachineParts.WEIGHT, state)
+				.translate(position.pinX(), 0, position.pinZ())
+				.light(light)
+				.renderInto(ms, solid);
 		CachedBuffers.partial(MachineParts.ROD, state)
 			.translate(position.pinX(), position.rodY(), position.pinZ())
 			.rotateY(position.rodAngle())

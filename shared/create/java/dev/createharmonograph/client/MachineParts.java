@@ -10,6 +10,7 @@ final class MachineParts {
 
 	static final PartialModel DISC = part("drawing_arm/disc");
 	static final PartialModel PIN = part("drawing_arm/pin");
+	static final PartialModel WEIGHT = part("drawing_arm/weight");
 	static final PartialModel ROD = part("drawing_arm/rod");
 	static final PartialModel PEN = part("harmonograph/pen");
 	static final PartialModel PEN_INK = part("harmonograph/pen_ink");
