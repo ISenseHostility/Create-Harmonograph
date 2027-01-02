@@ -41,6 +41,9 @@
   },
   "1.4.0": {
     "status": "publishing",
-    "commit": "5fce5c0"
+    "commit": "5fce5c0",
+    "files": {
+      "forge-1.20.1": 10818744
+    }
   }
 }
