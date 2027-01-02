@@ -2,6 +2,15 @@
 
 Each version has a heading with its number. The text below it also ends up on CurseForge when you publish.
 
+## 1.4.0
+
+- Update the server and the players together: this version adds something that both of them need to know about.
+- Drawing Arms can now have a weight. Use an iron ingot on one to add it, and an empty hand to take it off again. An arm with a weight swings less and less far, so the line spirals inwards. Put a weight on one arm or on both: that gives you different patterns.
+- A line with a weight still takes one dye, but it goes around the pattern a few times, so it takes longer to draw.
+- Goggles and the tooltip of a drawing tell you how many arms had a weight. A Schematicannon asks for an iron ingot for every arm with one.
+- The second Ponder scene now shows the weights too.
+- Fixed dye that went to waste when you put a drawing with 32 lines on a table with ink in its pen. The table now tells you that there is no room left.
+
 ## 1.3.0
 
 - Update the server and the players together: this version adds something that both of them need to know about.

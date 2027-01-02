@@ -32,7 +32,7 @@ Give it two spinning shafts, and it draws a pattern that you can hang on your wa
     <td width="50%" valign="top">
       <img src="branding/layer.gif" alt="A sheet of paper gets a blue, an orange and a teal pattern on top of each other" width="100%">
       <h3>Layer it</h3>
-      Any dye works as ink, and one dye is one line. Use another dye on a finished drawing to draw over it with a new ratio. With a wrench you can also change how far each arm reaches, from the edge of the paper to just a small circle.
+      Any dye works as ink, and one dye is one line. Use another dye on a finished drawing to draw over it with a new ratio. With a wrench you can also change how far each arm reaches, from the edge of the paper to just a small circle. An iron ingot on an arm is a weight: that arm swings less and less far, and the line spirals inwards.
     </td>
   </tr>
   <tr>
